@@ -22,6 +22,7 @@ public class AppointmentController {
 
     // --------------------- BOOK FORM ---------------------
 
+    // Matches booking.html
     @GetMapping("/book")
     public String showBookingForm(HttpSession session, Model model) {
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
@@ -44,8 +45,7 @@ public class AppointmentController {
         return "redirect:/patients/dashboard";
     }
 
-    // --------------------- HISTORY ---------------------
-
+    // FIXED: Changed from "history" to match "appointment-history" in your templates folder
     @GetMapping("/history")
     public String viewHistory(HttpSession session, Model model) {
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
@@ -56,5 +56,18 @@ public class AppointmentController {
         model.addAttribute("history", history);
         model.addAttribute("patient", patient);
         return "appointment-history";
+    }
+
+    // Matches appointment-details.html (If you create it later for your task list)
+    @GetMapping("/details")
+    public String viewDetails(@RequestParam("id") Long appointmentId, Model model) {
+        appointmentService.getAppointmentDetails(appointmentId).ifPresent(appt -> model.addAttribute("appointment", appt));
+        return "appointment-details";
+    }
+
+    @PostMapping("/cancel")
+    public String cancel(@RequestParam("id") Long appointmentId, @RequestParam("patientId") Long patientId) {
+        appointmentService.cancelAppointment(appointmentId);
+        return "redirect:/appointments/history?patientId=" + patientId;
     }
 }
