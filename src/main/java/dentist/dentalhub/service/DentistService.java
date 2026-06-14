@@ -54,4 +54,7 @@ public class DentistService {
     public boolean emailExists(String email) {
         return dentistRepository.existsByEmail(email);
     }
+
+
+
 }

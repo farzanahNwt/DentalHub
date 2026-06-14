@@ -2,41 +2,56 @@ package dentist.dentalhub.service;
 
 import dentist.dentalhub.model.Patient;
 import dentist.dentalhub.repository.PatientRepository;
-import org.springframework.data.repository.query.Param;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-
-// PatientService handles the business logic for Patient entity.
-// All interactions with the PatientRepository go through this service
+import java.util.Optional;
 
 @Service
 public class PatientService {
 
-    private final PatientRepository patientRepository;
+    @Autowired
+    private PatientRepository patientRepository;
 
-    public PatientService(PatientRepository patientRepository) {
-        this.patientRepository = patientRepository;
+    // ── Authentication ───────────────────────────────────────
+
+    /**
+     * Validate patient login credentials.
+     * Returns the Patient if email and password match, otherwise empty.
+     */
+    public Optional<Patient> login(String email, String password) {
+        Optional<Patient> patient = patientRepository.findByEmail(email);
+        if (patient.isPresent() && patient.get().getPassword().equals(password)) {
+            return patient;
+        }
+        return Optional.empty();
     }
 
-    public Patient savePatient(Patient patient) {
-        return patientRepository.save(patient);
-    }
+    // ── CRUD ─────────────────────────────────────────────────
 
+    /** Return all patients. */
     public List<Patient> getAllPatients() {
         return patientRepository.findAll();
     }
 
-    public Patient getPatientById(@Param("id") Long id) {
-        return patientRepository.findById(id).orElse(null);
+    /** Return a single patient by ID. */
+    public Optional<Patient> getPatientById(Long id) {
+        return patientRepository.findById(id);
     }
 
-    public Patient getPatientByEmail(@Param("email") String email) {
-        return patientRepository.findByEmail(email);
+    /** Save a new or updated patient record. */
+    public Patient save(Patient patient) {
+        return patientRepository.save(patient);
     }
 
-    public void deletePatientById(@Param("id") Long id) {
+    /** Delete a patient by ID. */
+    public void delete(Long id) {
         patientRepository.deleteById(id);
     }
 
+    /** Check if email is already taken (e.g., during registration). */
+    public boolean emailExists(String email) {
+        return patientRepository.existsByEmail(email);
+    }
 }
