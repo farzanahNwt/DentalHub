@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Controller to handle Patient module: registration, login, dashboard, and profile.
@@ -36,11 +37,11 @@ public class PatientController {
 
     @PostMapping("/register")
     public String registerPatient(@ModelAttribute Patient patient, Model model) {
-        if (patientService.getPatientByEmail(patient.getEmail()) != null) {
+        if (patientService.emailExists(patient.getEmail())) {
             model.addAttribute("error", "Email already registered");
             return "register";
         }
-        patientService.savePatient(patient);
+        patientService.save(patient);
         model.addAttribute("success", "Registration successful. Please login.");
         return "login";
     }
@@ -58,13 +59,20 @@ public class PatientController {
                                @RequestParam("password") String password,
                                HttpSession session,
                                Model model) {
-        Patient patient = patientService.getPatientByEmail(email);
-        if (patient == null || !patient.getPassword().equals(password)) {
-            model.addAttribute("error", "Invalid email or password");
-            return "login";
+        // 1. Delegate authentication to your PatientService
+        Optional<Patient> patient = patientService.login(email, password);
+
+        // 2. If a match is found, establish the session details
+        if (patient.isPresent()) {
+            session.setAttribute("patient", patient.get());
+            session.setAttribute("role", "PATIENT"); // Matches your central role strategy
+            return "redirect:/patient/dashboard";
         }
-        session.setAttribute("loggedInPatient", patient);
-        return "redirect:/patients/dashboard";
+
+        // 3. Fallback error if credentials don't match
+        model.addAttribute("error", "Invalid email or password.");
+        return "login";
+
     }
 
     // --------------------- DASHBOARD ---------------------
@@ -167,7 +175,7 @@ public class PatientController {
         patient.setPhoneNumber(updatedPatient.getPhoneNumber());
         patient.setPassword(updatedPatient.getPassword());
 
-        patientService.savePatient(patient);
+        patientService.save(patient);
         session.setAttribute("loggedInPatient", patient);
 
         model.addAttribute("patient", patient);
@@ -222,7 +230,7 @@ public class PatientController {
         }
 
         patient.setPassword(newPassword);
-        patientService.savePatient(patient);
+        patientService.save(patient);
         session.setAttribute("loggedInPatient", patient);
 
         model.addAttribute("success", "Password updated successfully");

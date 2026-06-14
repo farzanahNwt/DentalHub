@@ -12,8 +12,6 @@ public class HomeController {
     }
 
     // Add this to match your login.html template file!
-    @GetMapping("/login")
-    public String loginPage() {
-        return "login";
-    }
+    //@GetMapping("/login")
+    //public String loginPage() {return "login";}
 }

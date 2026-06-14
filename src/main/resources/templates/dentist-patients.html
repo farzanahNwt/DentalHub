@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DentalHub – Patient Records</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="dentalhub.css">
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">DentalHub</div>
+
+  <a href="dentist-dashboard.html" class="nav-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </a>
+  <a href="dentist-appointments.html" class="nav-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Appointments
+  </a>
+  <a href="dentist-patients.html" class="nav-item active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Patient Records
+  </a>
+
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">DS</div>
+      <div>
+        <div class="user-name">Dr. Smith</div>
+        <div class="user-role">Dental Surgeon</div>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-links">
+    <a href="#">Help Center</a>
+    <a href="#" class="logout">↩ Logout</a>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Patient Records</h1>
+      <p>View and manage your assigned patients</p>
+    </div>
+    <div class="topbar-right">
+      <div class="date-badge">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Jun 15, 2026
+      </div>
+      <button class="notif-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon blue">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+      </div>
+      <div class="stat-label">Total Patients</div>
+      <div class="stat-value">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon green">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <span class="stat-badge">Active</span>
+      </div>
+      <div class="stat-label">Active Patients</div>
+      <div class="stat-value">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon indigo">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <span class="stat-badge today">This Month</span>
+      </div>
+      <div class="stat-label">New This Month</div>
+      <div class="stat-value">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon gray">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+      </div>
+      <div class="stat-label">Needs Follow-up</div>
+      <div class="stat-value">0</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content-grid">
+    <div class="card">
+      <div class="card-header">
+        <h2>My Patients</h2>
+        <div class="search-bar" style="width:200px;">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Search patients…
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>Age</th>
+            <th>Last Visit</th>
+            <th>Next Appointment</th>
+            <th>Condition</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td colspan="7" style="text-align:center;color:var(--outline);padding:40px;">No patient records found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="right-panel">
+      <!-- Patient Detail -->
+      <div class="patient-detail-card">
+        <div class="pd-header">
+          <h3>Patient Detail</h3>
+          <a href="#">✎</a>
+        </div>
+        <div class="pd-photo">🙂<div class="pd-online"></div></div>
+        <div class="pd-name">No patient selected</div>
+        <div class="pd-last">—</div>
+        <hr class="pd-divider">
+        <div class="pd-section-label">Known Allergies</div>
+        <div class="allergy-tags" style="margin-bottom:12px;">
+          <span style="font-size:0.82rem;color:var(--outline);">—</span>
+        </div>
+        <div class="pd-section-label">Next Steps</div>
+        <div class="next-steps">
+          <div style="font-size:0.82rem;color:var(--outline);">—</div>
+        </div>
+        <button class="send-btn">Send Pre-op Instructions</button>
+      </div>
+
+      <!-- Clinic Performance -->
+      <div class="perf-card">
+        <h3>My Performance</h3>
+        <div class="perf-row">
+          <div class="perf-row-top"><span>Avg. Session Time</span><span>—</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar blue" style="width:0%"></div></div>
+        </div>
+        <div class="perf-row">
+          <div class="perf-row-top"><span>Treatment Success Rate</span><span>—</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar blue" style="width:0%"></div></div>
+        </div>
+        <div class="perf-row">
+          <div class="perf-row-top"><span>Patient Satisfaction</span><span>—</span></div>
+          <div class="perf-bar-bg"><div class="perf-bar yellow" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>© 2024 DentalHub. All rights reserved.</span>
+    <div>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Patient Rights</a>
+      <a href="#">FAQ</a>
+    </div>
+  </div>
+</main>
+
+</body>
+</html>
