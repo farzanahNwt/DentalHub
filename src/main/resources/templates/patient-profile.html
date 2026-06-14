@@ -33,7 +33,9 @@
             box-shadow: 2px 0 12px rgba(0,0,0,0.05);
         }
 
-        .sidebar-logo { font-size: 22px; font-weight: 700; color: #0d3d8f; margin-bottom: 32px; padding-left: 8px; }
+        .sidebar-logo { font-size: 22px; font-weight: 700; color: #0d3d8f; margin-bottom: 32px; padding-left: 4px; display: flex; align-items: center; gap: 10px; }
+        .sidebar-logo .logo-icon { width: 40px; height: 40px; background: linear-gradient(135deg, #0d3d8f, #1a6bcc); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 12px rgba(13,61,143,0.3); }
+        .sidebar-logo .logo-icon svg { width: 24px; height: 24px; }
 
         .nav-label { font-size: 11px; font-weight: 600; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.08em; padding: 0 8px; margin-bottom: 8px; }
 
@@ -107,8 +109,9 @@
         .info-field .value { font-size: 15px; color: #1c1b1b; }
 
         /* ── Edit form ── */
-        .edit-form { display: none; }
-        .edit-form.active { display: block; }
+        #editMode { display: none; }
+        #editMode.active { display: block; }
+        #viewMode { display: block; }
 
         .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         .form-group { display: flex; flex-direction: column; gap: 6px; }
@@ -177,7 +180,14 @@
 
 <!-- ── Sidebar ── -->
 <aside class="sidebar">
-    <div class="sidebar-logo">DentalHub</div>
+    <div class="sidebar-logo">
+        <div class="logo-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3C9.8 3 8 4.3 7.2 6.1C6.1 5.8 4 6.5 4 8.7C4 10.4 5 11.5 5.7 11.9C5.7 14.2 6.1 17.8 8.2 19.6C9 20.3 9.8 20.3 10.2 19.6C10.6 18.9 10.6 17.7 12 17.7C13.4 17.7 13.4 18.9 13.8 19.6C14.2 20.3 15 20.3 15.8 19.6C17.9 17.8 18.3 14.2 18.3 11.9C19 11.5 20 10.4 20 8.7C20 6.5 17.9 5.8 16.8 6.1C16 4.3 14.2 3 12 3Z"/>
+            </svg>
+        </div>
+        DentalHub
+    </div>
     <div class="nav-label">Menu</div>
     <a th:href="@{/patients/dashboard}" class="nav-item">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
@@ -228,7 +238,7 @@
 <main class="main">
 
     <!-- Hidden file input for avatar -->
-    <input type="file" id="avatarInput" accept="image/*" onchange="previewAvatar(event)">
+    <input type="file" id="avatarInput" accept="image/*" onchange="previewAvatar(event)" style="display:none;position:absolute;">
 
     <!-- Profile hero -->
     <div class="profile-hero">
@@ -287,7 +297,7 @@
                 </div>
 
                 <!-- Edit mode -->
-                <div id="editMode" class="edit-form">
+                <div id="editMode">
                     <form th:action="@{/patients/profile}" method="post" th:object="${patient}">
                         <div class="form-grid">
                             <div class="form-group">

@@ -6,19 +6,13 @@ import java.time.LocalDate;
 
 @Entity
 @Data
-@Table(name = "appointment")
+@Table(name = "appointments")
 public class Appointment {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "appointment_id")
     private Long appointmentId;
-
-    @Column(name = "patient_id", nullable = false)
-    private Long patientId;
-
-    @Column(name = "dentist_id", nullable = false)
-    private Long dentistId;
 
     @Column(name = "appointment_date", nullable = false)
     private LocalDate appointmentDate;
@@ -29,9 +23,17 @@ public class Appointment {
     @Column(name = "treatment_type", length = 50, nullable = false)
     private String treatmentType;
 
-    @Column(name = "status", length = 20, nullable = false)
+    @Column(name = "status", length = 20)
     private String status = "PENDING";
 
     @Column(name = "notes")
     private String notes;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "patient_id", nullable = false)
+    private Patient patient;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "dentist_id", nullable = false)
+    private Dentist dentist;
 }

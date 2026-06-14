@@ -5,27 +5,26 @@ import lombok.Getter;
 import lombok.Setter;
 
 @Entity
-@Table(name = "PATIENT")
+@Table(name = "patients")
 @Getter
 @Setter
 public class Patient {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @SequenceGenerator(name = "patient_seq", sequenceName = "PATIENT_SEQ", allocationSize = 1)
-    @Column(name = "PATIENT_ID")
+    @Column(name = "patient_id")
     private Long patientId;
 
-    @Column(name = "FULL_NAME")
+    @Column(name = "full_name")
     private String fullName;
 
-    @Column(name = "EMAIL")
+    @Column(name = "email")
     private String email;
 
-    @Column(name = "PHONE_NUMBER")
+    @Column(name = "phone_number")
     private String phoneNumber;
 
-    @Column(name = "PASSWORD")
+    @Column(name = "password")
     private String password;
 
     public Patient() {}

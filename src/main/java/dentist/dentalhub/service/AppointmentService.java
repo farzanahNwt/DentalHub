@@ -16,19 +16,14 @@ public class AppointmentService {
         this.appointmentRepository = appointmentRepository;
     }
 
-    public Appointment bookAppointment(Appointment appointment) {
-        return appointmentRepository.save(appointment);
+    public void bookAppointment(Appointment appointment) {
+        appointmentRepository.save(appointment);
     }
 
-    public List<Appointment> getHistory(Long patientId) {
-        return appointmentRepository.findByPatientIdOrderByAppointmentDateDesc(patientId);
-    }
-
-    // Farzanah added this — used by PatientController dashboard
+    // ✅ Uses Patient object — matches new repository method
     public List<Appointment> getAppointmentsByPatient(Patient patient) {
-        return appointmentRepository.findByPatientIdOrderByAppointmentDateDesc(patient.getPatientId());
+        return appointmentRepository.findByPatientOrderByAppointmentDateDesc(patient);
     }
-
 
     public Optional<Appointment> getAppointmentDetails(Long appointmentId) {
         return appointmentRepository.findById(appointmentId);
