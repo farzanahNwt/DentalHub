@@ -11,7 +11,7 @@ public class Admin {
     @Column(name = "ADMIN_ID")
     private Long adminId;
 
-    @Column(name = "FULL_NAME", nullable = false)
+    @Column(name = "FULL_NAME", nullable = true)
     private String fullName;
 
     @Column(name = "EMAIL", nullable = false, unique = true)

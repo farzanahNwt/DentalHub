@@ -4,7 +4,6 @@ import dentist.dentalhub.model.Appointment;
 import dentist.dentalhub.model.Patient;
 import dentist.dentalhub.service.AppointmentService;
 import dentist.dentalhub.service.PatientService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -18,8 +17,6 @@ import java.util.List;
 @RequestMapping("/patients")
 public class PatientController {
 
-
-    //  Fields are INSIDE the class
     private final PatientService patientService;
     private final AppointmentService appointmentService;
 
@@ -57,8 +54,8 @@ public class PatientController {
     }
 
     @PostMapping("/login")
-    public String loginPatient(@RequestParam String email,
-                               @RequestParam String password,
+    public String loginPatient(@RequestParam("email") String email,
+                               @RequestParam("password") String password,
                                HttpSession session,
                                Model model) {
         Patient patient = patientService.getPatientByEmail(email);
@@ -86,10 +83,10 @@ public class PatientController {
         return "patient-dashboard";
     }
 
-    // --------------------- APPOINTMENTS (ADDED) ---------------------
+    // --------------------- APPOINTMENTS ---------------------
 
     /**
-     * Handles the "Appointments" sidebar option & "Book New Appointment" CTA button.
+     * Handles rendering the "Book New Appointment" page view.
      */
     @GetMapping("/appointments")
     public String patientAppointments(HttpSession session, Model model) {
@@ -98,11 +95,36 @@ public class PatientController {
 
         model.addAttribute("patient", patient);
 
-        // Pass appointments array to the booking view as well if needed
+        // Pass appointments array to the booking view safely
         List<Appointment> appointments = appointmentService.getAppointmentsByPatient(patient);
         model.addAttribute("appointments", appointments);
 
-        return "patient-appointments"; // Make sure you have a 'patient-appointments.html' file!
+        // Provide the empty form-backing object that booking.html binds to
+        model.addAttribute("appointment", new Appointment());
+
+        return "booking";
+    }
+
+    /**
+     * Processes the booking form submission and saves the record.
+     */
+    @PostMapping("/appointments/book")
+    public String processBookingForm(@ModelAttribute("appointment") Appointment appointment,
+                                     HttpSession session) {
+        Patient patient = (Patient) session.getAttribute("loggedInPatient");
+        if (patient == null) return "redirect:/patients/login";
+
+        // Automatically assign the logged-in patient entity to the appointment record
+        appointment.setPatient(patient);
+
+        // Assign initial status
+        appointment.setStatus("PENDING");
+
+        // Save into the database via service layer
+        appointmentService.saveAppointment(appointment);
+
+        // Send back to dashboard where they can see their updated schedule list
+        return "redirect:/patients/dashboard";
     }
 
     // --------------------- PROFILE ---------------------
@@ -172,9 +194,9 @@ public class PatientController {
     // --------------------- CHANGE PASSWORD ---------------------
 
     @PostMapping("/change-password")
-    public String changePassword(@RequestParam String currentPassword,
-                                 @RequestParam String newPassword,
-                                 @RequestParam String confirmPassword,
+    public String changePassword(@RequestParam("currentPassword") String currentPassword,
+                                 @RequestParam("newPassword") String newPassword,
+                                 @RequestParam("confirmPassword") String confirmPassword,
                                  HttpSession session,
                                  Model model) {
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
@@ -206,7 +228,6 @@ public class PatientController {
         model.addAttribute("success", "Password updated successfully");
         return "patient-profile";
     }
-
 
     // --------------------- LOGOUT ---------------------
 

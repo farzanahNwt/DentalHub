@@ -15,9 +15,9 @@ public class Dentist {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "DENTIST_ID")
-    private Long dentistId;
+    private Long dentistId; // Named 'dentistId', NOT 'id'
 
-    @Column(name = "FULL_NAME", nullable = false)
+    @Column(name = "FULL_NAME", nullable = true)
     private String fullName;
 
     @Column(name = "EMAIL", nullable = false, unique = true)

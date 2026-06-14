@@ -34,10 +34,10 @@
 <body>
 
 <nav class="navbar">
-    <a href="#" class="nav-logo">🦷 DentalHub</a>
+    <a th:href="@{/patients/dashboard}" class="nav-logo">🦷 DentalHub</a>
     <div class="nav-links">
-        <a href="/appointments/history?patientId=1">My History</a>
-        <a href="/appointments/book" class="active">Book Appointment</a>
+        <a th:href="@{/patients/dashboard}">Dashboard</a>
+        <a th:href="@{/appointments/book}" class="active">Book Appointment</a>
     </div>
 </nav>
 
@@ -47,14 +47,10 @@
         <p class="subtitle">Select your dental professional, care option, and preferred date.</p>
 
         <form th:action="@{/appointments/book}" th:object="${appointment}" method="post">
-            <div class="form-group">
-                <label>Patient Registration ID</label>
-                <input type="number" th:field="*{patientId}" placeholder="e.g., 1001" required />
-            </div>
 
             <div class="form-group">
                 <label>Assigned Dentist ID</label>
-                <input type="number" th:field="*{dentistId}" placeholder="e.g., 502" required />
+                <input type="number" th:field="*{dentist.dentistId}" placeholder="e.g., 502" required />
             </div>
 
             <div class="form-group">
@@ -87,7 +83,8 @@
                 <textarea th:field="*{notes}" rows="3" placeholder="Describe any swelling, active pain, or list medication details..."></textarea>
             </div>
 
-            <button type="submit" class="btn-submit">Confirm and Secure Slot</button>
+            <button type="submit" class="btn-submit">Book Appointment</button>
+
         </form>
     </div>
 </div>

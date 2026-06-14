@@ -32,7 +32,8 @@ public class PatientService {
     }
 
     public Patient getPatientByEmail(@Param("email") String email) {
-        return patientRepository.findByEmail(email);
+        // Use .orElse(null) to unwrap the Optional into a Patient object
+        return patientRepository.findByEmail(email).orElse(null);
     }
 
     public void deletePatientById(@Param("id") Long id) {

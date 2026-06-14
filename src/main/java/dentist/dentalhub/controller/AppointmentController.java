@@ -1,73 +1,58 @@
 package dentist.dentalhub.controller;
 
+import dentist.dentalhub.repository.DentistRepository;
+import dentist.dentalhub.repository.PatientRepository;
+import dentist.dentalhub.repository.AppointmentRepository;
 import dentist.dentalhub.model.Appointment;
+import dentist.dentalhub.model.Dentist;
 import dentist.dentalhub.model.Patient;
-import dentist.dentalhub.service.AppointmentService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import jakarta.servlet.http.HttpSession;
-
-import java.util.List;
 
 @Controller
-@RequestMapping("/appointments")
 public class AppointmentController {
 
-    private final AppointmentService appointmentService;
+    @Autowired
+    private DentistRepository dentistRepository;
 
-    public AppointmentController(AppointmentService appointmentService) {
-        this.appointmentService = appointmentService;
-    }
+    @Autowired
+    private PatientRepository patientRepository;
 
-    // --------------------- BOOK FORM ---------------------
+    @Autowired
+    private AppointmentRepository appointmentRepository;
 
-    // Matches booking.html
-    @GetMapping("/book")
-    public String showBookingForm(HttpSession session, Model model) {
-        Patient patient = (Patient) session.getAttribute("loggedInPatient");
-        if (patient == null) return "redirect:/patients/login";
-
-        model.addAttribute("appointment", new Appointment());
+    @GetMapping("/appointments/book")
+    public String showBookingForm(Model model) {
+        Appointment appointment = new Appointment();
+        appointment.setDentist(new Dentist());
+        model.addAttribute("appointment", appointment);
         return "booking";
     }
 
-    @PostMapping("/book")
+    @PostMapping("/appointments/book")
     public String bookAppointment(@ModelAttribute("appointment") Appointment appointment,
-                                  HttpSession session) {
-        Patient patient = (Patient) session.getAttribute("loggedInPatient");
-        if (patient == null) return "redirect:/patients/login";
+                                  HttpSession session,
+                                  Model model) {
 
-        // ✅ Set patient from session instead of getPatientId()
-        appointment.setPatient(patient);
-        appointmentService.bookAppointment(appointment);
+        String patientEmail = (String) session.getAttribute("patientEmail");
+
+        // The line below unwraps the Optional to get the Patient object
+        Patient currentPatient = patientRepository.findByEmail(patientEmail)
+                .orElseThrow(() -> new RuntimeException("Patient not found"));
+
+        appointment.setPatient(currentPatient);
+        appointment.setStatus("PENDING");
+
+        if (!dentistRepository.existsById(appointment.getDentist().getDentistId())) {
+            model.addAttribute("errorMessage", "Dentist ID not found.");
+            return "booking";
+        }
+
+        appointmentRepository.save(appointment);
 
         return "redirect:/patients/dashboard";
-    }
-
-    // FIXED: Changed from "history" to match "appointment-history" in your templates folder
-    @GetMapping("/history")
-    public String viewHistory(HttpSession session, Model model) {
-        Patient patient = (Patient) session.getAttribute("loggedInPatient");
-        if (patient == null) return "redirect:/patients/login";
-
-        // ✅ Use getAppointmentsByPatient() instead of getHistory(patientId)
-        List<Appointment> history = appointmentService.getAppointmentsByPatient(patient);
-        model.addAttribute("history", history);
-        model.addAttribute("patient", patient);
-        return "appointment-history";
-    }
-
-    // Matches appointment-details.html (If you create it later for your task list)
-    @GetMapping("/details")
-    public String viewDetails(@RequestParam("id") Long appointmentId, Model model) {
-        appointmentService.getAppointmentDetails(appointmentId).ifPresent(appt -> model.addAttribute("appointment", appt));
-        return "appointment-details";
-    }
-
-    @PostMapping("/cancel")
-    public String cancel(@RequestParam("id") Long appointmentId, @RequestParam("patientId") Long patientId) {
-        appointmentService.cancelAppointment(appointmentId);
-        return "redirect:/appointments/history?patientId=" + patientId;
     }
 }
