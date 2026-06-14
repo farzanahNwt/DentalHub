@@ -8,6 +8,12 @@ public class HomeController {
 
     @GetMapping("/")
     public String home() {
-        return "index"; // maps to index.html
+        return "index";
+    }
+
+    // Add this to match your login.html template file!
+    @GetMapping("/login")
+    public String loginPage() {
+        return "login";
     }
 }
