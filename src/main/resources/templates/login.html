@@ -194,7 +194,8 @@
         <h1>DentalHub</h1>
         <p class="subtitle">Welcome back to your premium dental care experience.</p>
 
-        <form th:action="@{/patients/login}" method="post">
+        <!-- Edit this part to <form th:action="@{/login}" method="post"> -->
+        <form th:action="@{/login}" method="post">
 
             <p th:if="${error}" th:text="${error}" class="error"></p>
 
