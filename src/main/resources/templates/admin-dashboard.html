@@ -1,10 +1,182 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Title</title>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Oversight – Oraluxe</title>
+  <link rel="stylesheet" href="oraluxe-dashboard.css"/>
 </head>
 <body>
 
+<!-- Sidebar -->
+<div class="sidebar">
+  <div class="sidebar-logo">
+    <div class="brand">DentalHub</div>
+    <div class="sub">Admin Console</div>
+  </div>
+  <nav>
+    <a class="nav-item active" href="admin-dashboard.html">
+      <span class="icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span> Dashboard
+    </a>
+    <a class="nav-item" href="#">
+      <span class="icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v3h6V3"/><path d="M8 11h8M8 15h8M8 19h5"/></svg></span> Appointments
+    </a>
+    <a class="nav-item" href="manage-users.html">
+      <span class="icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5s7 2 7 5"/><circle cx="17" cy="8" r="2.5"/><path d="M16 12.5c2.5.4 5 2 5 4.5"/></svg></span> Patient Records
+    </a>
+    <a class="nav-item" href="#">
+      <span class="icon"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l1.9-1.5-2-3.4-2.2.9a7.6 7.6 0 0 0-2.6-1.5L14 2h-4l-.5 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.2-.9-2 3.4L4.6 10a7.8 7.8 0 0 0 0 3l-1.9 1.5 2 3.4 2.2-.9c.8.7 1.6 1.2 2.6 1.5L10 22h4l.5-2.5a7.6 7.6 0 0 0 2.6-1.5l2.2.9 2-3.4z"/></svg></span> Settings
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">A</div>
+      <div>
+        <div class="user-name">Admin</div>
+        <div class="user-role">Administrator</div>
+      </div>
+    </div>
+    <div class="sidebar-links">
+      <a href="#">Help Center</a>
+      <a href="index.html" class="logout"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg> Logout</a>
+    </div>
+  </div>
+</div>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <h1>Admin Oversight</h1>
+    <div class="topbar-right">
+      <div class="search-bar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search patients or records...</div>
+      <button class="notif-btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon blue"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5s7 2 7 5"/><circle cx="17" cy="8" r="2.5"/><path d="M16 12.5c2.5.4 5 2 5 4.5"/></svg></div>
+        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+      </div>
+      <div class="stat-label">Total Patients</div>
+      <div class="stat-value" id="statPatients">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon indigo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v3h6V3"/><path d="M8 11h8M8 15h8M8 19h5"/></svg></div>
+        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+      </div>
+      <div class="stat-label">Total Dentists</div>
+      <div class="stat-value" id="statDentists">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon green"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+      </div>
+      <div class="stat-label">Total Bookings</div>
+      <div class="stat-value" id="statBookings">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon gray"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1.4 1.1-2 2.5-2s2.5.7 2.5 2-1.1 1.8-2.5 2-2.5.7-2.5 2 1.1 2 2.5 2 2.5-.6 2.5-2"/></svg></div>
+        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+      </div>
+      <div class="stat-label">Revenue</div>
+      <div class="stat-value" id="statRevenue">$0</div>
+    </div>
+  </div>
+
+  <!-- Content Grid -->
+  <div class="content-grid">
+
+    <!-- Recent Bookings -->
+    <div class="card">
+      <div class="card-header">
+        <h2>Recent Bookings</h2>
+        <a href="#">View All</a>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>Service</th>
+            <th>Doctor</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="bookingsTbody">
+          <tr class="empty-row">
+            <td colspan="5">No recent bookings.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-panel">
+
+      <!-- Manage Patients -->
+      <div class="manage-card">
+        <div class="manage-header">
+          <div class="manage-icon blue"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+          <div>
+            <div class="manage-title">Manage Patients</div>
+            <div class="manage-sub">Active records and intake</div>
+          </div>
+        </div>
+        <button class="manage-btn" onclick="location.href='manage-users.html'">Add New Patient</button>
+        <button class="manage-btn" onclick="location.href='manage-users.html'">Search Directory</button>
+      </div>
+
+      <!-- Manage Dentists -->
+      <div class="manage-card">
+        <div class="manage-header">
+          <div class="manage-icon green"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+          <div>
+            <div class="manage-title">Manage Dentists</div>
+            <div class="manage-sub">Schedules and rosters</div>
+          </div>
+        </div>
+        <div id="dentistRoster">
+          <div style="text-align:center; color:var(--outline); padding:24px 12px; font-size:0.82rem;">
+            No dentists added yet.
+          </div>
+        </div>
+        <button class="add-member-btn" onclick="location.href='manage-schedules.html'">+ Add Team Member</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>© 2024 DentalHub. All rights reserved.</span>
+    <div>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Patient Rights</a>
+      <a href="#">FAQ</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API = 'http://localhost:8080/api';
+
+  async function loadStats() {
+    try {
+      const [dentists, admins] = await Promise.all([
+        fetch(`${API}/admins/manage/dentists`).then(r => r.json()),
+        fetch(`${API}/admins`).then(r => r.json())
+      ]);
+      document.getElementById('statDentists').textContent = dentists.length;
+    } catch(e) { console.log('API not available'); }
+  }
+
+  loadStats();
+</script>
 </body>
 </html>
