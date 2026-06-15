@@ -47,14 +47,12 @@
         <p class="subtitle">Select your dental professional, care option, and preferred date.</p>
 
         <form th:action="@{/appointments/book}" th:object="${appointment}" method="post">
-            <div class="form-group">
-                <label>Patient Registration ID</label>
-                <input type="number" th:field="*{patientId}" placeholder="e.g., 1001" required />
-            </div>
+
+            <input type="hidden" th:field="*{patient.patientId}" th:value="${session.loggedInPatient?.patientId}" />
 
             <div class="form-group">
                 <label>Assigned Dentist ID</label>
-                <input type="number" th:field="*{dentistId}" placeholder="e.g., 502" required />
+                <input type="number" name="dentistId" placeholder="e.g., 1-5" required />
             </div>
 
             <div class="form-group">
@@ -64,7 +62,8 @@
 
             <div class="form-group">
                 <label>Available Time Slot</label>
-                <select th:field="*{appointmentTime}">
+                <select th:field="*{appointmentTime}" class="form-control" required>
+                    <option value="">-- Select Time Slot --</option>
                     <option value="09:00 AM">09:00 AM - Morning Session</option>
                     <option value="10:30 AM">10:30 AM - Morning Session</option>
                     <option value="02:00 PM">02:00 PM - Afternoon Session</option>
@@ -74,7 +73,8 @@
 
             <div class="form-group">
                 <label>Treatment Type Category</label>
-                <select th:field="*{treatmentType}">
+                <select th:field="*{treatmentType}" class="form-control" required>
+                    <option value="">-- Select Treatment --</option>
                     <option value="CHECKUP">General Consultation & Checkup</option>
                     <option value="SCALING">Dental Scaling & Polishing</option>
                     <option value="FILLING">Composite Cavity Filling</option>

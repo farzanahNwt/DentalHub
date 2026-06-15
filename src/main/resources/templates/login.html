@@ -195,9 +195,17 @@
         <p class="subtitle">Welcome back to your premium dental care experience.</p>
 
         <!-- Edit this part to <form th:action="@{/login}" method="post"> -->
-        <form th:action="@{/login}" method="post">
+        <form id="dynamicLoginForm" th:action="@{/patients/login}" method="post">
 
             <p th:if="${error}" th:text="${error}" class="error"></p>
+
+            <div class="form-group">
+                <label for="userRole">Login As</label>
+                <select id="userRole" onchange="switchLoginEndpoint()" style="width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; background-color: white; font-size: 14px; margin-top: 5px;">
+                    <option value="PATIENT">Patient Account</option>
+                    <option value="DENTIST">Dental Professional (Dentist)</option>
+                </select>
+            </div>
 
             <div class="form-group">
                 <label for="email">Email Address</label>
@@ -219,6 +227,18 @@
             </button>
         </form>
 
+        <script>
+            function switchLoginEndpoint() {
+                const selectedRole = document.getElementById("userRole").value;
+                const formElement = document.getElementById("dynamicLoginForm");
+
+                if (selectedRole === "DENTIST") {
+                    formElement.action = "/dentists/login"; // Routes straight to DentistController
+                } else {
+                    formElement.action = "/patients/login";  // Routes straight to PatientController
+                }
+            }
+        </script>
         <div class="divider">or</div>
 
         <p class="register-link">New patient? <a th:href="@{/patients/register}">Register an account</a></p>

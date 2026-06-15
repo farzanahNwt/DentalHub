@@ -65,17 +65,17 @@ public class PatientController {
         // 1. Delegate authentication to your PatientService
         Optional<Patient> patient = patientService.login(email, password);
 
-        // 2. If a match is found, establish the session details
         if (patient.isPresent()) {
-            session.setAttribute("patient", patient.get());
-            session.setAttribute("role", "PATIENT"); // Matches your central role strategy
-            return "redirect:/patient/dashboard";
+            // FIX: Use "loggedInPatient" to match all your other dashboard/profile methods
+            session.setAttribute("loggedInPatient", patient.get());
+            session.setAttribute("role", "PATIENT");
+
+            // FIX: Redirect to the official mapping URL instead of returning raw view string
+            return "redirect:/patients/dashboard";
         }
 
-        // 3. Fallback error if credentials don't match
         model.addAttribute("error", "Invalid email or password.");
         return "login";
-
     }
 
     // --------------------- DASHBOARD ---------------------
@@ -91,26 +91,20 @@ public class PatientController {
         List<Appointment> appointments = appointmentService.getAppointmentsByPatient(patient);
         model.addAttribute("appointments", appointments);
 
+        // 🆕 NEW CODE ADDED HERE: Calculate and pass the counts for the dynamic stats row
+        long upcoming = appointments.stream()
+                .filter(a -> "CONFIRMED".equalsIgnoreCase(a.getStatus()) ||
+                        "PENDING".equalsIgnoreCase(a.getStatus()))
+                .count();
+
+        long completed = appointments.stream()
+                .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus()))
+                .count();
+
+        model.addAttribute("upcomingCount", upcoming);
+        model.addAttribute("completedCount", completed);
+
         return "patient-dashboard";
-    }
-
-    // --------------------- APPOINTMENTS (ADDED) ---------------------
-
-    /**
-     * Handles the "Appointments" sidebar option & "Book New Appointment" CTA button.
-     */
-    @GetMapping("/appointments")
-    public String patientAppointments(HttpSession session, Model model) {
-        Patient patient = (Patient) session.getAttribute("loggedInPatient");
-        if (patient == null) return "redirect:/patients/login";
-
-        model.addAttribute("patient", patient);
-
-        // Pass appointments array to the booking view as well if needed
-        List<Appointment> appointments = appointmentService.getAppointmentsByPatient(patient);
-        model.addAttribute("appointments", appointments);
-
-        return "patient-appointments"; // Make sure you have a 'patient-appointments.html' file!
     }
 
     // --------------------- PROFILE ---------------------

@@ -1,15 +1,9 @@
 package dentist.dentalhub.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
-
+import jakarta.persistence.*;
 
 @Entity
-@Table(name = "DENTIST", schema = "E228142")
+@Table(name = "DENTISTS", schema = "E228142") // Added the 'S' to match your CREATE TABLE dentists statement
 public class Dentist {
 
     @Id
@@ -17,8 +11,11 @@ public class Dentist {
     @Column(name = "DENTIST_ID")
     private Long dentistId;
 
-    @Column(name = "FULL_NAME", nullable = false)
-    private String fullName;
+    @Column(name = "FIRST_NAME", nullable = false) // Matches SQL script
+    private String firstName;
+
+    @Column(name = "LAST_NAME", nullable = false)  // Matches SQL script
+    private String lastName;
 
     @Column(name = "EMAIL", nullable = false, unique = true)
     private String email;
@@ -26,40 +23,40 @@ public class Dentist {
     @Column(name = "PASSWORD", nullable = false)
     private String password;
 
-    @Column(name = "PHONE_NUMBER")
-    private String phoneNumber;
+    @Column(name = "PHONE")                        // Changed from PHONE_NUMBER to match SQL script
+    private String phone;
 
     @Column(name = "SPECIALIZATION")
     private String specialization;
 
+    @Column(name = "WORKING_HOURS")                // Matches SQL script
+    private String workingHours;
+
     // ── Constructors ────────────────────────────────────────
     public Dentist() {}
 
-    public Dentist(String fullName, String email, String password,
-                   String phoneNumber, String specialization) {
-        this.fullName       = fullName;
-        this.email          = email;
-        this.password       = password;
-        this.phoneNumber    = phoneNumber;
-        this.specialization = specialization;
-    }
-
     // ── Getters & Setters ───────────────────────────────────
-    public Long getDentistId()               { return dentistId; }
+    public Long getDentistId() { return dentistId; }
     public void setDentistId(Long dentistId) { this.dentistId = dentistId; }
 
-    public String getFullName()              { return fullName; }
-    public void setFullName(String fullName) { this.fullName = fullName; }
+    public String getFirstName() { return firstName; }
+    public void setFirstName(String firstName) { this.firstName = firstName; }
 
-    public String getEmail()                 { return email; }
-    public void setEmail(String email)       { this.email = email; }
+    public String getLastName() { return lastName; }
+    public void setLastName(String lastName) { this.lastName = lastName; }
 
-    public String getPassword()              { return password; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getPassword() { return password; }
     public void setPassword(String password) { this.password = password; }
 
-    public String getPhoneNumber()                   { return phoneNumber; }
-    public void setPhoneNumber(String phoneNumber)   { this.phoneNumber = phoneNumber; }
+    public String getPhone() { return phone; }
+    public void setPhone(String phone) { this.phone = phone; }
 
-    public String getSpecialization()                    { return specialization; }
+    public String getSpecialization() { return specialization; }
     public void setSpecialization(String specialization) { this.specialization = specialization; }
+
+    public String getWorkingHours() { return workingHours; }
+    public void setWorkingHours(String workingHours) { this.workingHours = workingHours; }
 }
