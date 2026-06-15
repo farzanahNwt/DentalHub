@@ -19,24 +19,23 @@ public class PatientService {
         this.patientRepository = patientRepository;
     }
 
-    public Patient savePatient(Patient patient) {
+    // 1. Add this for emailExists check
+    public boolean emailExists(String email) {
+        return patientRepository.existsByEmail(email);
+    }
+
+    // 2. Add/Ensure this for saving patients
+    public Patient save(Patient patient) {
         return patientRepository.save(patient);
     }
 
-    public List<Patient> getAllPatients() {
-        return patientRepository.findAll();
+    // 3. Add this for login logic
+    public Patient login(String email, String password) {
+        return patientRepository.findByEmail(email)
+                // .filter works on the Optional, not the Patient
+                .filter(p -> p.getPassword().equals(password))
+                .orElse(null);
     }
 
-    public Patient getPatientById(@Param("id") Long id) {
-        return patientRepository.findById(id).orElse(null);
-    }
-
-    public Patient getPatientByEmail(@Param("email") String email) {
-        return patientRepository.findByEmail(email);
-    }
-
-    public void deletePatientById(@Param("id") Long id) {
-        patientRepository.deleteById(id);
-    }
-
+    // ... keep your existing methods (getAllPatients, getPatientById, etc.)
 }

@@ -48,6 +48,8 @@ public class PatientController {
 
     // --------------------- LOGIN ---------------------
 
+    // --------------------- LOGIN ---------------------
+
     @GetMapping("/login")
     public String showLoginForm(Model model) {
         model.addAttribute("patient", new Patient());
@@ -59,20 +61,21 @@ public class PatientController {
                                @RequestParam("password") String password,
                                HttpSession session,
                                Model model) {
-        // 1. Delegate authentication to your PatientService
-        Optional<Patient> patient = patientService.login(email, password);
 
-        // 2. If a match is found, establish the session details
-        if (patient.isPresent()) {
-            session.setAttribute("patient", patient.get());
-            session.setAttribute("role", "PATIENT"); // Matches your central role strategy
-            return "redirect:/patient/dashboard";
+        // 1. Get the patient object directly from your service
+        Patient patient = patientService.login(email, password);
+
+        // 2. Check if the patient exists (login successful)
+        if (patient != null) {
+            // Note: Make sure this session attribute name matches your other methods ("loggedInPatient")
+            session.setAttribute("loggedInPatient", patient);
+            session.setAttribute("role", "PATIENT");
+            return "redirect:/patients/dashboard";
         }
 
         // 3. Fallback error if credentials don't match
         model.addAttribute("error", "Invalid email or password.");
         return "login";
-
     }
 
     // --------------------- DASHBOARD ---------------------

@@ -30,5 +30,7 @@ public class Patient {
     public Patient() {}
 
     //Getters and Setters
-
+    public String getPassword() {
+        return password;
+    }
 }

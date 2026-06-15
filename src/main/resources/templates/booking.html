@@ -17,50 +17,71 @@
         /* Main View Wrapper */
         .page-container { max-width: 600px; margin: 3rem auto; padding: 0 1.5rem; }
         .card { background: white; border-radius: 12px; padding: 2.5rem; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05), 0 4px 6px -4px rgb(0 0 0 / 0.05); border: 1px solid #e2e8f0; }
-        h2 { font-size: 1.5rem; color: #0f172a; margin-bottom: 0.5rem; font-weight: 700; }
-        .subtitle { color: #64748b; font-size: 0.9rem; margin-bottom: 2rem; }
+
+        /* Styled Header to Mirror Reference Image Layout */
+        h2 { font-size: 1.75rem; color: #0f172a; margin-bottom: 0.5rem; font-weight: 700; text-align: center; }
+        .subtitle { color: #64748b; font-size: 0.95rem; margin-bottom: 2.5rem; text-align: center; }
+        .underline { width: 45px; height: 2px; background-color: #0ea5e9; margin: 0.5rem auto 1.5rem auto; }
 
         /* Form Components */
-        .form-group { margin-bottom: 1.25rem; }
-        label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; color: #334155; }
-        input, select, textarea { width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; color: #0f172a; transition: border-color 0.2s; outline: none; }
+        .form-group { margin-bottom: 1.5rem; }
+
+        /* Required labels styling matching Parkhill layout */
+        label { display: block; margin-bottom: 0.6rem; font-size: 0.9rem; font-weight: 600; color: #334155; }
+        label .required { color: #d9381e; font-weight: normal; font-size: 0.85rem; }
+
+        input, select, textarea { width: 100%; padding: 0.85rem; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; color: #0f172a; transition: border-color 0.2s; outline: none; background-color: #ffffff; }
         input:focus, select:focus, textarea:focus { border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15); }
         textarea { resize: vertical; }
 
-        .btn-submit { width: 100%; padding: 0.875rem; background-color: #0ea5e9; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 1rem; transition: background-color 0.2s; }
+        .btn-submit { width: 100%; padding: 0.9rem; background-color: #0ea5e9; color: white; border: none; border-radius: 6px; font-size: 1rem; font-weight: 600; cursor: pointer; margin-top: 1rem; transition: background-color 0.2s; }
         .btn-submit:hover { background-color: #0284c7; }
     </style>
 </head>
 <body>
 
 <nav class="navbar">
-    <a th:href="@{/patients/dashboard}" class="nav-logo">🦷 DentalHub</a>
+    <a href="#" class="nav-logo">🦷 DentalHub</a>
     <div class="nav-links">
-        <a th:href="@{/patients/dashboard}">Dashboard</a>
-        <a th:href="@{/appointments/book}" class="active">Book Appointment</a>
+        <a href="/appointments/history?patientId=1">My History</a>
+        <a href="/appointments/book" class="active">Book Appointment</a>
     </div>
 </nav>
 
 <div class="page-container">
     <div class="card">
-        <h2>Schedule Appointment</h2>
-        <p class="subtitle">Select your dental professional, care option, and preferred date.</p>
+        <h2>Scheduled an Appointment</h2>
+        <div class="underline"></div>
+        <p class="subtitle">Provide your basic information and choose your preferred slot details below.</p>
 
         <form th:action="@{/appointments/book}" th:object="${appointment}" method="post">
 
+            <input type="hidden" th:field="*{patient.patientId}" th:value="${session.loggedInPatient?.patientId}" />
+
             <div class="form-group">
-                <label>Assigned Dentist ID</label>
-                <input type="number" th:field="*{dentist.dentistId}" placeholder="e.g., 502" required />
+                <label>Assigned Dentist ID <span class="required">(Required)</span></label>
+                <input type="number" name="dentistId" placeholder="e.g., 1-5" required />
             </div>
 
             <div class="form-group">
-                <label>Preferred Date</label>
+                <label>Contact Number <span class="required">(Required)</span></label>
+                <input type="tel" name="contactNumber" placeholder="e.g., +60123456789" required />
+            </div>
+
+            <div class="form-group">
+                <label>E-Mail <span class="required">(Required)</span></label>
+                <input type="email" name="email" placeholder="example@email.com" required />
+            </div>
+
+            <div class="form-group">
+                <label>Preferred Date <span class="required">(Required)</span></label>
                 <input type="date" th:field="*{appointmentDate}" required />
             </div>
 
             <div class="form-group">
-                <label>Available Time Slot</label>
-                <select th:field="*{appointmentTime}">
+                <label>Available Time Slot <span class="required">(Required)</span></label>
+                <select th:field="*{appointmentTime}" required>
+                    <option value="">-- Select Time Slot --</option>
                     <option value="09:00 AM">09:00 AM - Morning Session</option>
                     <option value="10:30 AM">10:30 AM - Morning Session</option>
                     <option value="02:00 PM">02:00 PM - Afternoon Session</option>
@@ -69,8 +90,9 @@
             </div>
 
             <div class="form-group">
-                <label>Treatment Type Category</label>
-                <select th:field="*{treatmentType}">
+                <label>Treatment Type Category <span class="required">(Required)</span></label>
+                <select th:field="*{treatmentType}" required>
+                    <option value="">-- Select Treatment --</option>
                     <option value="CHECKUP">General Consultation & Checkup</option>
                     <option value="SCALING">Dental Scaling & Polishing</option>
                     <option value="FILLING">Composite Cavity Filling</option>
@@ -80,11 +102,10 @@
 
             <div class="form-group">
                 <label>Medical Alerts / Specific Symptoms</label>
-                <textarea th:field="*{notes}" rows="3" placeholder="Describe any swelling, active pain, or list medication details..."></textarea>
+                <textarea th:field="*{notes}" rows="4" placeholder="Describe any swelling, active pain, or list medication details..."></textarea>
             </div>
 
-            <button type="submit" class="btn-submit">Book Appointment</button>
-
+            <button type="submit" class="btn-submit">Confirm and Secure Slot</button>
         </form>
     </div>
 </div>

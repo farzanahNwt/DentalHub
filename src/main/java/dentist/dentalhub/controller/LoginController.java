@@ -38,40 +38,25 @@ public class LoginController {
     // ── Process Login ────────────────────────────────────────
 
     @PostMapping("/login")
-    public String processLogin(@RequestParam String email,
-                               @RequestParam String password,
+    public String loginPatient(@RequestParam("email") String email,
+                               @RequestParam("password") String password,
                                HttpSession session,
                                Model model) {
 
-        // 1. Check Admin table
-        Optional<Admin> admin = adminService.login(email, password);
-        if (admin.isPresent()) {
-            session.setAttribute("admin", admin.get());
-            session.setAttribute("role", "ADMIN");
-            return "redirect:/admin/dashboard";
-        }
+        // 1. Get the patient using your service
+        Patient patient = patientService.login(email, password);
 
-        // 2. Check Dentist table
-        Optional<Dentist> dentist = dentistService.login(email, password);
-        if (dentist.isPresent()) {
-            session.setAttribute("dentist", dentist.get());
-            session.setAttribute("role", "DENTIST");
-            return "redirect:/dentist/dashboard";
-        }
-
-        // 3. Check Patient table
-        Optional<Patient> patient = patientService.login(email, password);
-        if (patient.isPresent()) {
-            session.setAttribute("patient", patient.get());
+        // 2. Check if the login returned a valid patient
+        if (patient != null) {
+            session.setAttribute("loggedInPatient", patient);
             session.setAttribute("role", "PATIENT");
-            return "redirect:/patient/dashboard";
+            return "redirect:/patients/dashboard"; // Redirect to your dashboard view
         }
 
-        // 4. No match found — return error
+        // 3. If login fails, return back to login page with an error
         model.addAttribute("error", "Invalid email or password.");
         return "login";
     }
-
     // ── Logout ───────────────────────────────────────────────
 
     @GetMapping("/logout")

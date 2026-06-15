@@ -74,7 +74,7 @@
             box-shadow: 0 2px 8px rgba(13,61,143,0.3);
         }
 
-        .profile-info .name { font-size: 13px; font-weight: 600; color: #1c1b1b; }
+        public-info .name { font-size: 13px; font-weight: 600; color: #1c1b1b; }
         .profile-info .role { font-size: 11px; color: #6b7280; margin-top: 1px; }
 
         .nav-label {
@@ -312,7 +312,7 @@
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         Dashboard
     </a>
-    <a th:href="@{/appointments/book}" class="nav-item">
+    <a th:href="@{/patients/appointments/book}" class="nav-item">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         Appointments
     </a>
@@ -353,7 +353,7 @@
                     <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                     Upcoming Appointment
                 </div>
-                <h2 th:text="${appointments[0].dentist.fullName}" style="margin-top:14px;">Dr. Smith</h2>
+                <h2 th:text="${appointments[0].dentist != null} ? ${appointments[0].dentist.firstName + ' ' + appointments[0].dentist.lastName} : 'Assigned Specialist'" style="margin-top:14px;">Dr. Smith</h2>
                 <p class="desc" style="margin-top:10px;margin-bottom:24px;">Please arrive 15 minutes early and bring your insurance card.</p>
                 <div class="appt-meta">
                     <div class="meta-item">
@@ -445,7 +445,7 @@
             <tr th:each="appt : ${appointments}">
                 <td th:text="${appt.appointmentDate}"></td>
                 <td th:text="${appt.appointmentTime}"></td>
-                <td th:text="${appt.dentist.fullName}"></td>
+                <td th:text="${appt.dentist != null} ? ${appt.dentist.firstName + ' ' + appt.dentist.lastName} : 'Unassigned'"></td>
                 <td>
                     <span th:text="${appt.status}"
                           th:classappend="${appt.status == 'CONFIRMED'} ? 'status-confirmed' :
@@ -457,8 +457,7 @@
             </tr>
             <tr th:if="${appointments == null or #lists.isEmpty(appointments)}" class="empty-row">
                 <td colspan="4">
-                    No appointments found.
-                    <a th:href="@{/appointments/book}" style="color:#0d3d8f;font-weight:600;">Book your first visit!</a>
+                    No appointments found. <a th:href="@{/patients/appointments}" style="color:#0d3d8f;font-weight:600;">Book your first visit!</a>
                 </td>
             </tr>
             </tbody>

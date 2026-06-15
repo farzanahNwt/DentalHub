@@ -66,15 +66,21 @@ public class DentistController {
     // ── Profile update ───────────────────────────────────────
 
     @PostMapping("/profile")
-    public String updateProfile(@ModelAttribute Dentist updated,
+    public String updateProfile(@RequestParam("firstName") String firstName,
+                                @RequestParam("lastName") String lastName,
+                                @RequestParam("phone") String phone,
+                                @RequestParam("specialization") String specialization,
                                 HttpSession session,
                                 Model model) {
         Dentist dentist = (Dentist) session.getAttribute("dentist");
         if (dentist == null) return "redirect:/dentists/login";
 
-        dentist.setFullName(updated.getFullName());
-        dentist.setPhoneNumber(updated.getPhoneNumber());
-        dentist.setSpecialization(updated.getSpecialization());
+        // ✅ Updated to use the explicit database column names from your SQL schema setup
+        dentist.setFirstName(firstName);
+        dentist.setLastName(lastName);
+        dentist.setPhone(phone);
+        dentist.setSpecialization(specialization);
+
         dentistService.save(dentist);
         session.setAttribute("dentist", dentist);
 
