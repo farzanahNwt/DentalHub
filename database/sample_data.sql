@@ -129,3 +129,4 @@ VALUES (1, 1, TO_DATE('2026-06-15', 'YYYY-MM-DD'), '10:00 AM', 'SCALING', 'PENDI
 INSERT INTO appointments (patient_id, dentist_id, appointment_date, appointment_time, treatment_type, status, notes)
 VALUES (1, 1, TO_DATE('2026-05-10', 'YYYY-MM-DD'), '02:00 PM', 'CHECKUP', 'COMPLETED', 'No issues found');
 
+SELECT * FROM appointments;

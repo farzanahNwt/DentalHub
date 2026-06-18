@@ -1,14 +1,11 @@
 package dentist.dentalhub.service;
 
-import dentist.dentalhub.model.Patient;
-import dentist.dentalhub.repository.PatientRepository;
-import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
 
-// PatientService handles the business logic for Patient entity.
-// All interactions with the PatientRepository go through this service
+import org.springframework.stereotype.Service;
+
+import dentist.dentalhub.model.Patient;
+import dentist.dentalhub.repository.PatientRepository;
 
 @Service
 public class PatientService {
@@ -19,24 +16,39 @@ public class PatientService {
         this.patientRepository = patientRepository;
     }
 
-    public Patient savePatient(Patient patient) {
+    // ── Renamed to match controller calls ──────────────────
+
+    public Patient save(Patient patient) {                      // was savePatient()
         return patientRepository.save(patient);
     }
+
+    // public boolean emailExists(String email) {                  // was getPatientByEmail()
+    //     return patientRepository.findByEmail(email) != null;
+    // }
+
+    // public Patient login(String email, String password) {       // was missing entirely
+    //     Patient patient = patientRepository.findByEmail(email);
+    //     if (patient != null && patient.getPassword().equals(password)) {
+    //         return patient;
+    //     }
+    //     return null;
+    // }
+
+    // ── Unchanged methods ───────────────────────────────────
 
     public List<Patient> getAllPatients() {
         return patientRepository.findAll();
     }
 
-    public Patient getPatientById(@Param("id") Long id) {
+    public Patient getPatientById(Long id) {
         return patientRepository.findById(id).orElse(null);
     }
 
-    public Patient getPatientByEmail(@Param("email") String email) {
-        return patientRepository.findByEmail(email);
-    }
+    // public Patient getPatientByEmail(String email) {
+    //     return patientRepository.findByEmail(email);
+    // }
 
-    public void deletePatientById(@Param("id") Long id) {
+    public void deletePatientById(Long id) {
         patientRepository.deleteById(id);
     }
-
 }

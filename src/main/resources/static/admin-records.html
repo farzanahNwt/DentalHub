@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Patient & Dentist Records — DentalHub</title>
+<link rel="stylesheet" href="dentalhub.css" />
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-logo">DentalHub</div>
+  <div style="font-size:10px;color:var(--outline);letter-spacing:.08em;text-transform:uppercase;padding-left:8px;margin-bottom:28px;">Admin Console</div>
+  <a href="admin-dashboard.html" class="nav-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </a>
+  <a href="admin-schedule.html" class="nav-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Manage Schedules
+  </a>
+  <a href="admin-records.html" class="nav-item active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Patient & Dentist Records
+  </a>
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">A</div>
+      <div>
+        <div class="user-name">Admin</div>
+        <div class="user-role">Administrator</div>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-links">
+    <a href="login.html" class="logout">↩ Logout</a>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <h1>Patient & Dentist Records</h1>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon blue">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline);background:var(--surface-container);">Total</span>
+      </div>
+      <div class="stat-label">Total Patients</div>
+      <div class="stat-value" id="statPatients">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon indigo">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline);background:var(--surface-container);">Total</span>
+      </div>
+      <div class="stat-label">Total Dentists</div>
+      <div class="stat-value" id="statDentists">0</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="content-grid">
+    <div class="left-col">
+
+      <!-- Patients table -->
+      <div class="card">
+        <div class="card-header">
+          <h2>All Patients</h2>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="patientTbody">
+            <tr class="empty-row"><td colspan="4">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Dentists table -->
+      <div class="card">
+        <div class="card-header">
+          <h2>All Dentists</h2>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Specialization</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="dentistTbody">
+            <tr class="empty-row"><td colspan="5">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- Right panel -->
+    <div class="right-panel">
+
+      <!-- Add Patient -->
+      <div class="manage-card">
+        <div class="manage-header">
+          <div class="manage-icon blue">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div>
+            <div class="manage-title">Add Patient</div>
+            <div class="manage-sub">Create a new patient record</div>
+          </div>
+        </div>
+
+        <label>Full Name</label>
+        <input type="text" id="newPatientName" placeholder="e.g. Aina Balqis" />
+
+        <label>Email</label>
+        <input type="email" id="newPatientEmail" placeholder="e.g. aina@email.com" />
+
+        <label>Phone</label>
+        <input type="text" id="newPatientPhone" placeholder="e.g. 012-3456789" />
+
+        <button class="btn-primary full-width" onclick="addPatient()">Add Patient</button>
+      </div>
+
+      <!-- Add Dentist -->
+      <div class="manage-card">
+        <div class="manage-header">
+          <div class="manage-icon indigo">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+          <div>
+            <div class="manage-title">Add Dentist</div>
+            <div class="manage-sub">Create a new dentist record</div>
+          </div>
+        </div>
+
+        <label>Full Name</label>
+        <input type="text" id="newDentistName" placeholder="e.g. Dr. John Tan" />
+
+        <label>Email</label>
+        <input type="email" id="newDentistEmail" placeholder="e.g. john.tan@email.com" />
+
+        <label>Phone</label>
+        <input type="text" id="newDentistPhone" placeholder="e.g. 012-3456789" />
+
+        <button class="btn-primary full-width" onclick="addDentist()">Add Dentist</button>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>© 2024 DentalHub. All rights reserved.</span>
+    <div>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Patient Rights</a>
+      <a href="#">FAQ</a>
+    </div>
+  </div>
+</main>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+let allPatients = [];
+let allDentists = [];
+
+// ── Helpers ────────────────────────────────────────────────
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Render Patients ────────────────────────────────────────
+function renderPatients(patients) {
+  const tbody = document.getElementById('patientTbody');
+  document.getElementById('statPatients').textContent = patients.length;
+
+  if (!patients.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="4">No patients found.</td></tr>`;
+    return;
+  }
+console.log('patients data:', patients);
+  tbody.innerHTML = patients.map(p => `
+    <tr>
+      <td>${p.full_name ?? '-'}</td>
+      <td>${p.email ?? '-'}</td>
+      <td>${p.phone_number ?? p.phone ?? '-'}</td>
+      <td>
+        <button class="action-btn cancel" onclick="deletePatient(${p.patient_id ?? p.id})">✕ Remove</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ── Render Dentists ────────────────────────────────────────
+function renderDentists(dentists) {
+  const tbody = document.getElementById('dentistTbody');
+  document.getElementById('statDentists').textContent = dentists.length;
+
+  if (!dentists.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="5">No dentists found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = dentists.map(d => `
+    <tr>
+      <td>${d.fullName ?? '-'}</td>
+      <td>${d.email ?? '-'}</td>
+      <td>${d.phoneNumber ?? '-'}</td>
+      <td>${d.specialization ?? '-'}</td>
+      <td>
+        <button class="action-btn cancel" onclick="deleteDentist(${d.dentistId ?? d.id})">✕ Remove</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ── Add Patient ────────────────────────────────────────────
+async function addPatient() {
+  const fullName = document.getElementById('newPatientName').value.trim();
+  const email    = document.getElementById('newPatientEmail').value.trim();
+  const phone    = document.getElementById('newPatientPhone').value.trim();
+
+  if (!fullName || !email) {
+    toast('Name and email are required.');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API}/patients`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName, email, phoneNumber: phone })
+    });
+    if (!res.ok) throw new Error();
+
+    toast('Patient added.');
+    document.getElementById('newPatientName').value  = '';
+    document.getElementById('newPatientEmail').value = '';
+    document.getElementById('newPatientPhone').value = '';
+    await loadPatients();
+  } catch {
+    toast('Failed to add patient. Check your backend endpoint.');
+  }
+}
+
+// ── Add Dentist ────────────────────────────────────────────
+async function addDentist() {
+  const fullName = document.getElementById('newDentistName').value.trim();
+  const email     = document.getElementById('newDentistEmail').value.trim();
+  const phone     = document.getElementById('newDentistPhone').value.trim();
+
+  if (!fullName || !email) {
+    toast('Name and email are required.');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API}/admin/dentists`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName, email, phoneNumber: phone })
+    });
+    if (!res.ok) throw new Error();
+
+    toast('Dentist added.');
+    document.getElementById('newDentistName').value  = '';
+    document.getElementById('newDentistEmail').value = '';
+    document.getElementById('newDentistPhone').value = '';
+    await loadDentists();
+  } catch {
+    toast('Failed to add dentist. Check your backend endpoint.');
+  }
+}
+
+// ── Delete Patient ─────────────────────────────────────────
+async function deletePatient(id) {
+  if (!confirm('Remove this patient record?')) return;
+  try {
+    const res = await fetch(`${API}/patients/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error();
+    toast('Patient removed.');
+    await loadPatients();
+  } catch {
+    toast('Failed to remove patient. Check your backend endpoint.');
+  }
+}
+
+// ── Delete Dentist ─────────────────────────────────────────
+async function deleteDentist(id) {
+  if (!confirm('Remove this dentist record?')) return;
+  try {
+    const res = await fetch(`${API}/admin/dentists/${id}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error();
+    toast('Dentist removed.');
+    await loadDentists();
+  } catch {
+    toast('Failed to remove dentist. Check your backend endpoint.');
+  }
+}
+
+// ── Load ───────────────────────────────────────────────────
+async function loadPatients() {
+  try {
+    const patients = await fetch(`${API}/patients`).then(r => r.json());
+    if (!Array.isArray(patients)) throw new Error('Not an array');
+    allPatients = patients;
+    renderPatients(patients);
+  } catch (e) {
+    console.error('Load patients error:', e);
+    document.getElementById('patientTbody').innerHTML =
+      `<tr class="empty-row"><td colspan="4">Failed to load patients.</td></tr>`;
+  }
+}
+
+async function loadDentists() {
+  try {
+    const dentists = await fetch(`${API}/admin/dentists`).then(r => r.json());
+    if (!Array.isArray(dentists)) throw new Error('Not an array');
+    allDentists = dentists;
+    renderDentists(dentists);
+  } catch (e) {
+    console.error('Load dentists error:', e);
+    document.getElementById('dentistTbody').innerHTML =
+      `<tr class="empty-row"><td colspan="5">Failed to load dentists.</td></tr>`;
+  }
+}
+
+loadPatients();
+loadDentists();
+</script>
+</body>
+</html>

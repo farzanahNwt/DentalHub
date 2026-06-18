@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Oversight – DentalHub</title>
+  <link rel="stylesheet" href="dentalhub.css"/>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-logo">DentalHub</div>
+  <div style="font-size:10px;color:var(--outline);letter-spacing:.08em;text-transform:uppercase;padding-left:8px;margin-bottom:28px;">Admin Console</div>
+
+  <a href="admin-dashboard.html" class="nav-item active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Dashboard
+  </a>
+  <a href="admin-schedule.html" class="nav-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Manage Schedules
+  </a>
+  <a href="admin-records.html" class="nav-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Patient & Dentist Records
+  </a>
+
+  <div class="sidebar-footer">
+    <div class="user-info">
+      <div class="user-avatar">A</div>
+      <div>
+        <div class="user-name">Admin</div>
+        <div class="user-role">Administrator</div>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-links">
+    <a href="#">Help Center</a>
+    <a href="#" class="logout">↩ Logout</a>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <h1>Admin Oversight</h1>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon blue">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5s7 2 7 5"/><circle cx="17" cy="8" r="2.5"/><path d="M16 12.5c2.5.4 5 2 5 4.5"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+      </div>
+      <div class="stat-label">Total Patients</div>
+      <div class="stat-value" id="statPatients">0</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon indigo">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v3h6V3"/><path d="M8 11h8M8 15h8M8 19h5"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+      </div>
+      <div class="stat-label">Total Dentists</div>
+      <div class="stat-value" id="statDentists">0</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <div class="stat-icon green">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+      </div>
+      <div class="stat-label">Total Bookings Today</div>
+      <div class="stat-value" id="statBookings">0</div>
+    </div>
+  </div>
+
+  <!-- Content -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Recent Bookings</h2>
+      <a href="#">View All</a>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Patient</th>
+          <th>Service</th>
+          <th>Doctor</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="bookingsTbody">
+        <tr class="empty-row">
+          <td colspan="5">No recent bookings.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    <span>© 2024 DentalHub. All rights reserved.</span>
+    <div>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Patient Rights</a>
+      <a href="#">FAQ</a>
+    </div>
+  </div>
+</div>
+</body>
+</html>
+
+<script>
+const API = 'http://localhost:8080/api';
+
+async function loadStats() {
+  try {
+    // Load stat cards
+    const summary = await fetch(`${API}/admin/dashboard`).then(r => r.json());
+    console.log(summary); 
+    document.getElementById('statPatients').textContent = summary.totalPatients;
+    document.getElementById('statDentists').textContent = summary.totalDentists;
+    document.getElementById('statBookings').textContent = summary.totalBookings;
+
+    // Load recent bookings table
+    const bookings = await fetch(`${API}/admin/bookings`).then(r => r.json());
+    const tbody = document.getElementById('bookingsTbody');
+
+    if (bookings.length === 0) {
+      tbody.innerHTML = `<tr class="empty-row"><td colspan="5">No recent bookings.</td></tr>`;
+    } else {
+      tbody.innerHTML = bookings.map(b => `
+  <tr>
+    <td>${b.patient?.firstName ?? '-'} ${b.patient?.lastName ?? ''}</td>
+    <td>${b.treatmentType ?? '-'}</td>
+    <td>${b.dentist?.firstName ?? '-'} ${b.dentist?.lastName ?? ''}</td>
+    <td>${b.status ?? '-'}</td>
+    <td><button onclick="alert('View booking ${b.appointmentId}')">View</button></td>
+  </tr>
+`).join('');
+    }
+
+  } catch(e) {
+    console.log('API error:', e);
+  }
+}
+
+loadStats();
+</script>
+</body>
+</html>

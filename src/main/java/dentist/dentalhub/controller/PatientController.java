@@ -1,15 +1,20 @@
 package dentist.dentalhub.controller;
 
+import java.util.List;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
 import dentist.dentalhub.model.Appointment;
 import dentist.dentalhub.model.Patient;
 import dentist.dentalhub.service.AppointmentService;
 import dentist.dentalhub.service.PatientService;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpSession;
-import java.util.List;
-import java.util.Optional;
 
 /**
  * Controller to handle Patient module: registration, login, dashboard, and profile.
@@ -35,16 +40,16 @@ public class PatientController {
         return "register";
     }
 
-    @PostMapping("/register")
-    public String registerPatient(@ModelAttribute Patient patient, Model model) {
-        if (patientService.emailExists(patient.getEmail())) {
-            model.addAttribute("error", "Email already registered");
-            return "register";
-        }
-        patientService.save(patient);
-        model.addAttribute("success", "Registration successful. Please login.");
-        return "login";
-    }
+    // @PostMapping("/register")
+    // public String registerPatient(@ModelAttribute Patient patient, Model model) {
+    //     if (patientService.emailExists(patient.getEmail())) {
+    //         model.addAttribute("error", "Email already registered");
+    //         return "register";
+    //     }
+    //     patientService.save(patient);
+    //     model.addAttribute("success", "Registration successful. Please login.");
+    //     return "login";
+    // }
 
     // --------------------- LOGIN ---------------------
 
@@ -59,15 +64,15 @@ public class PatientController {
                                @RequestParam("password") String password,
                                HttpSession session,
                                Model model) {
-        // 1. Delegate authentication to your PatientService
-        Optional<Patient> patient = patientService.login(email, password);
+        // // 1. Delegate authentication to your PatientService
+        // Optional<Patient> patient = patientService.login(email, password);
 
-        // 2. If a match is found, establish the session details
-        if (patient.isPresent()) {
-            session.setAttribute("patient", patient.get());
-            session.setAttribute("role", "PATIENT"); // Matches your central role strategy
-            return "redirect:/patient/dashboard";
-        }
+        // // 2. If a match is found, establish the session details
+        // if (patient.isPresent()) {
+        //     session.setAttribute("patient", patient.get());
+        //     session.setAttribute("role", "PATIENT"); // Matches your central role strategy
+        //     return "redirect:/patient/dashboard";
+        // }
 
         // 3. Fallback error if credentials don't match
         model.addAttribute("error", "Invalid email or password.");

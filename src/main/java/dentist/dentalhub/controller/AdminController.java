@@ -1,105 +1,193 @@
 package dentist.dentalhub.controller;
 
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import dentist.dentalhub.controller.AdminController.AdminDashboardDTO;
 import dentist.dentalhub.model.Admin;
+import dentist.dentalhub.model.Appointment;
 import dentist.dentalhub.model.Dentist;
-import dentist.dentalhub.service.AdminService;
-import dentist.dentalhub.service.DentistService;
-import jakarta.servlet.http.HttpSession;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
+import dentist.dentalhub.repository.AdminRepository;
+import dentist.dentalhub.repository.AppointmentRepository;
+import dentist.dentalhub.repository.DentistRepository;
+import dentist.dentalhub.repository.PatientRepository;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
-import java.util.Optional;
-
-@Controller
-@RequestMapping("/admin")
+@RestController
+@RequestMapping("/api/admin")
+@RequiredArgsConstructor
+@CrossOrigin(origins = "*")
 public class AdminController {
 
-    @Autowired
-    private AdminService adminService;
+    private final PatientRepository patientRepository;
+    private final AdminRepository adminRepository;
+    private final DentistRepository dentistRepository;
+    private final AppointmentRepository appointmentRepository;
 
-    @Autowired
-    private DentistService dentistService;
-
-    // ── Login ────────────────────────────────────────────────
-
-    @GetMapping("/login")
-    public String showLoginPage() {
-        return "login";
-    }
-
-    @PostMapping("/login")
-    public String processLogin(@RequestParam String email,
-                               @RequestParam String password,
-                               HttpSession session,
-                               Model model) {
-        Optional<Admin> admin = adminService.login(email, password);
-        if (admin.isPresent()) {
-            session.setAttribute("admin", admin.get());
-            return "redirect:/admin/dashboard";
-        }
-        model.addAttribute("error", "Invalid email or password.");
-        return "login";
-    }
-
-    // ── Logout ───────────────────────────────────────────────
-
-    @GetMapping("/logout")
-    public String logout(HttpSession session) {
-        session.invalidate();
-        return "redirect:/login";
-    }
-
-    // ── Dashboard ────────────────────────────────────────────
+    // ─────────────────────────────────────────
+    //  DASHBOARD
+    // ─────────────────────────────────────────
 
     @GetMapping("/dashboard")
-    public String dashboard(HttpSession session, Model model) {
-        Admin admin = (Admin) session.getAttribute("admin");
-        if (admin == null) return "redirect:/admin/login";
+    public ResponseEntity<AdminDashboardDTO> getDashboard() {
+        long totalPatients = patientRepository.count();
+        long totalDentists = dentistRepository.count();
 
-        model.addAttribute("admin", admin);
-        model.addAttribute("dentists", dentistService.getAllDentists());
-        // Patient list is owned by Member 1 — passed via PatientService if wired
-        return "admin-dashboard";
+        long totalBookingsToday = appointmentRepository
+                .findAll()
+                .stream()
+                .filter(a -> LocalDate.now().equals(a.getAppointmentDate()))
+                .count();
+
+        return ResponseEntity.ok(new AdminDashboardDTO(
+                totalPatients,
+                totalDentists,
+                totalBookingsToday
+        ));
     }
 
-    // ── Manage Users ─────────────────────────────────────────
+    // ─────────────────────────────────────────
+    //  ADMIN CRUD
+    // ─────────────────────────────────────────
 
-    @GetMapping("/manage-users")
-    public String manageUsers(HttpSession session, Model model) {
-        if (session.getAttribute("admin") == null) return "redirect:/admin/login";
-
-        model.addAttribute("dentists", dentistService.getAllDentists());
-        // Patients list would be injected by Member 1's PatientService
-        return "manage-users";
+    @GetMapping
+    public ResponseEntity<List<Admin>> getAllAdmins() {
+        return ResponseEntity.ok(adminRepository.findAll());
     }
 
-    /** Admin adds a new dentist. */
-    @PostMapping("/manage-users/add-dentist")
-    public String addDentist(@ModelAttribute Dentist dentist,
-                             HttpSession session) {
-        if (session.getAttribute("admin") == null) return "redirect:/admin/login";
-        dentistService.save(dentist);
-        return "redirect:/admin/manage-users";
+    @GetMapping("/{id}")
+    public ResponseEntity<Admin> getAdminById(@PathVariable Long id) {
+        Admin admin = adminRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Admin not found: " + id));
+        return ResponseEntity.ok(admin);
     }
 
-    /** Admin deletes a dentist. */
-    @PostMapping("/manage-users/delete-dentist/{id}")
-    public String deleteDentist(@PathVariable Long id, HttpSession session) {
-        if (session.getAttribute("admin") == null) return "redirect:/admin/login";
-        dentistService.delete(id);
-        return "redirect:/admin/manage-users";
+    @PostMapping
+    public ResponseEntity<Admin> createAdmin(@Valid @RequestBody Admin admin) {
+        if (adminRepository.existsByEmail(admin.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Email already registered: " + admin.getEmail());
+        }
+        if (admin.getRole()   == null) admin.setRole(Admin.AdminRole.ADMIN);
+        if (admin.getStatus() == null) admin.setStatus(Admin.AdminStatus.ACTIVE);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(adminRepository.save(admin));
     }
 
-    // ── Manage Schedules ─────────────────────────────────────
+    @PutMapping("/{id}")
+    public ResponseEntity<Admin> updateAdmin(@PathVariable Long id,
+                                              @Valid @RequestBody Admin updated) {
+        Admin existing = adminRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Admin not found: " + id));
 
-    @GetMapping("/manage-schedules")
-    public String manageSchedules(HttpSession session, Model model) {
-        if (session.getAttribute("admin") == null) return "redirect:/admin/login";
+        existing.setFirstName(updated.getFirstName());
+        existing.setLastName(updated.getLastName());
+        existing.setEmail(updated.getEmail());
+        existing.setPhone(updated.getPhone());
+        existing.setRole(updated.getRole());
+        existing.setStatus(updated.getStatus());
 
-        model.addAttribute("dentists", dentistService.getAllDentists());
-        // Appointments are fetched by Member 2's AppointmentService
-        return "manage-schedules";
+        return ResponseEntity.ok(adminRepository.save(existing));
     }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteAdmin(@PathVariable Long id) {
+        if (!adminRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Admin not found: " + id);
+        }
+        adminRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<Admin> updateAdminStatus(@PathVariable Long id,
+                                                    @RequestParam Admin.AdminStatus status) {
+        Admin admin = adminRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Admin not found: " + id));
+        admin.setStatus(status);
+        return ResponseEntity.ok(adminRepository.save(admin));
+    }
+
+    // ─────────────────────────────────────────
+    //  DENTIST MANAGEMENT
+    // ─────────────────────────────────────────
+
+    @GetMapping("/dentists")
+    public ResponseEntity<List<Dentist>> getAllDentists() {
+        return ResponseEntity.ok(dentistRepository.findAll());
+    }
+
+    @PostMapping("/dentists")
+    public ResponseEntity<Dentist> addDentist(@Valid @RequestBody Dentist dentist) {
+        if (dentistRepository.existsByEmail(dentist.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Email already registered: " + dentist.getEmail());
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(dentistRepository.save(dentist));
+    }
+
+    @DeleteMapping("/dentists/{id}")
+    public ResponseEntity<Void> removeDentist(@PathVariable Long id) {
+        if (!dentistRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "Dentist not found: " + id);
+        }
+        dentistRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/dentists/{id}/status")
+    public ResponseEntity<Dentist> updateDentistStatus(
+            @PathVariable Long id,
+            @RequestParam Dentist.DentistStatus status) {
+
+        Dentist dentist = dentistRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Dentist not found: " + id));
+        dentist.setActive(status == Dentist.DentistStatus.ACTIVE);
+        return ResponseEntity.ok(dentistRepository.save(dentist));
+    }
+
+    // ─────────────────────────────────────────
+    //  BOOKING OVERVIEW
+    // ─────────────────────────────────────────
+
+
+@Transactional
+@GetMapping("/bookings")
+public ResponseEntity<List<Appointment>> getAllBookings() {
+    return ResponseEntity.ok(appointmentRepository.findAll());
+}
+    // ─────────────────────────────────────────
+    //  INNER DTO
+    // ─────────────────────────────────────────
+
+    public record AdminDashboardDTO(
+            long totalPatients,
+            long totalDentists,
+            long totalBookings
+            
+    ) {}
 }
