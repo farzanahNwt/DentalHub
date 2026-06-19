@@ -11,11 +11,8 @@ public class Dentist {
     @Column(name = "DENTIST_ID")
     private Long dentistId;
 
-    @Column(name = "FIRST_NAME", nullable = false) // Matches SQL script
-    private String firstName;
-
-    @Column(name = "LAST_NAME", nullable = false)  // Matches SQL script
-    private String lastName;
+    @Column(name = "FULL_NAME", nullable = false) // Matches SQL script
+    private String fullName;
 
     @Column(name = "EMAIL", nullable = false, unique = true)
     private String email;
@@ -39,11 +36,9 @@ public class Dentist {
     public Long getDentistId() { return dentistId; }
     public void setDentistId(Long dentistId) { this.dentistId = dentistId; }
 
-    public String getFirstName() { return firstName; }
-    public void setFirstName(String firstName) { this.firstName = firstName; }
+    public String getFullName() { return fullName; }
+    public void setFullName(String fullName) { this.fullName = fullName; }
 
-    public String getLastName() { return lastName; }
-    public void setLastName(String lastName) { this.lastName = lastName; }
 
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
