@@ -3,8 +3,13 @@ package dentist.dentalhub.model;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "DENTISTS", schema = "E228142") // Added the 'S' to match your CREATE TABLE dentists statement
+@Table(name = "DENTIST", schema = "E228142")
 public class Dentist {
+
+    public enum DentistStatus {
+        ACTIVE,
+        INACTIVE
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,6 +35,9 @@ public class Dentist {
     private String workingHours;
 
     // ── Constructors ────────────────────────────────────────
+    @Column(name = "is_active")
+    private Boolean active = true;  // 1 = true, 0 = false
+
     public Dentist() {}
 
     // ── Getters & Setters ───────────────────────────────────

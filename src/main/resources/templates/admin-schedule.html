@@ -7,13 +7,93 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="dentalhub.css">
+<style>
+  .filter-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-row select,
+  .filter-row input[type="date"] {
+    padding: 7px 12px;
+    border: 1px solid var(--outline, #ccc);
+    border-radius: 8px;
+    font-size: 0.83rem;
+    background: var(--surface, #fff);
+    color: var(--on-surface, #111);
+    cursor: pointer;
+  }
+  .filter-row button {
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: none;
+    background: var(--primary, #1a56db);
+    color: #fff;
+    font-size: 0.83rem;
+    cursor: pointer;
+  }
+  .filter-row button.reset {
+    background: var(--surface-container, #eee);
+    color: var(--on-surface, #111);
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 99px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+  .badge.pending   { background: #fff3cd; color: #856404; }
+  .badge.completed { background: #d1fae5; color: #065f46; }
+  .badge.canceled  { background: #fee2e2; color: #991b1b; }
+  .action-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--outline, #ccc);
+    background: var(--surface, #fff);
+    font-size: 0.78rem;
+    cursor: pointer;
+    margin-right: 4px;
+  }
+  .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .action-btn.complete { border-color: #065f46; color: #065f46; }
+  .action-btn.cancel   { border-color: #991b1b; color: #991b1b; }
+  .queue-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--surface-container, #eee);
+    font-size: 0.82rem;
+  }
+  .queue-item:last-child { border-bottom: none; }
+  .queue-time { font-weight: 600; min-width: 72px; }
+  .queue-info { flex: 1; padding: 0 8px; color: var(--outline, #888); }
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #1e293b; color: #fff;
+    padding: 10px 20px; border-radius: 10px;
+    font-size: 0.85rem; opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 200;
+    max-width: 320px;
+  }
+  .toast.show { opacity: 1; }
+  .toast.error { background: #991b1b; }
+  .skeleton-row td {
+    color: var(--outline, #888);
+    font-style: italic;
+  }
+</style>
 </head>
 <body>
 
 <aside class="sidebar">
   <div class="sidebar-logo">DentalHub</div>
   <div style="font-size:10px;color:var(--outline);letter-spacing:.08em;text-transform:uppercase;padding-left:8px;margin-bottom:28px;">Admin Console</div>
-
   <a href="admin-dashboard.html" class="nav-item">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
     Dashboard
@@ -22,15 +102,10 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
     Manage Schedules
   </a>
-  <a href="admin-patient.html" class="nav-item">
+   <a href="admin-records.html" class="nav-item">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-    Patient Records
+    Patient & Dentist Records
   </a>
-  <a href="admin-dentist.html" class="nav-item">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
-    Dentist Records
-  </a>
-
   <div class="sidebar-footer">
     <div class="user-info">
       <div class="user-avatar">A</div>
@@ -49,47 +124,49 @@
 <main class="main">
   <div class="topbar">
     <h1>Manage Schedules</h1>
-    <div class="topbar-right">
-      <div class="search-bar">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        Search patients or records...
-      </div>
-      <button class="notif-btn">🔔</button>
-    </div>
   </div>
 
   <!-- Stats -->
   <div class="stats">
     <div class="stat-card">
       <div class="stat-card-top">
-        <div class="stat-icon blue">📅</div>
-        <span class="stat-badge today">Today</span>
+        <div class="stat-icon blue">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline);background:var(--surface-container);">Today</span>
       </div>
       <div class="stat-label">Today's Appointments</div>
-      <div class="stat-value">0</div>
+      <div class="stat-value" id="statToday">0</div>
     </div>
     <div class="stat-card">
       <div class="stat-card-top">
-        <div class="stat-icon green">✔</div>
-        <span class="stat-badge">Confirmed</span>
+        <div class="stat-icon green">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline);background:var(--surface-container);">Week</span>
       </div>
-      <div class="stat-label">Confirmed This Week</div>
-      <div class="stat-value">0</div>
+      <div class="stat-label">Completed This Week</div>
+      <div class="stat-value" id="statCompleted">0</div>
     </div>
     <div class="stat-card">
       <div class="stat-card-top">
-        <div class="stat-icon indigo">⏳</div>
-        <span class="stat-badge cap">Pending</span>
+        <div class="stat-icon indigo">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline);background:var(--surface-container);">Pending</span>
       </div>
       <div class="stat-label">Pending Bookings</div>
-      <div class="stat-value">0</div>
+      <div class="stat-value" id="statPending">0</div>
     </div>
     <div class="stat-card">
       <div class="stat-card-top">
-        <div class="stat-icon gray">✕</div>
+        <div class="stat-icon" style="background:#fee2e2;">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#991b1b" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </div>
+        <span class="stat-badge" style="color:var(--outline);background:var(--surface-container);">Total</span>
       </div>
       <div class="stat-label">Cancellations</div>
-      <div class="stat-value">0</div>
+      <div class="stat-value" id="statCanceled">0</div>
     </div>
   </div>
 
@@ -97,51 +174,61 @@
   <div class="content-grid">
     <div class="card">
       <div class="card-header">
-        <h2>Weekly Schedule</h2>
-        <a href="#">View All</a>
+        <h2>All Appointments</h2>
       </div>
+
+      <!-- Filters -->
+      <div class="filter-row">
+        <input type="date" id="filterDate" title="Filter by date"/>
+        <select id="filterStatus">
+          <option value="">All Statuses</option>
+          <option value="PENDING">Pending</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="CANCELED">Canceled</option>
+        </select>
+        <select id="filterTreatment">
+          <option value="">All Treatments</option>
+          <option value="CHECKUP">Checkup</option>
+          <option value="SCALING">Scaling</option>
+          <option value="FILLING">Filling</option>
+          <option value="EXTRACTION">Extraction</option>
+        </select>
+        <button onclick="applyFilters()">Filter</button>
+        <button class="reset" onclick="resetFilters()">Reset</button>
+      </div>
+
       <table>
         <thead>
           <tr>
             <th>Patient</th>
-            <th>Service</th>
+            <th>Treatment</th>
             <th>Doctor</th>
             <th>Date & Time</th>
             <th>Status</th>
             <th>Action</th>
           </tr>
         </thead>
-        <tbody>
-          <tr class="empty-row">
-            <td colspan="6">No schedules found.</td>
-          </tr>
+        <tbody id="scheduleTbody">
+          <tr class="empty-row skeleton-row"><td colspan="6">Loading...</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="right-panel">
+      <!-- Today's Queue -->
       <div class="manage-card">
         <div class="manage-header">
-          <div class="manage-icon blue">📅</div>
-          <div>
-            <div class="manage-title">Quick Book</div>
-            <div class="manage-sub">Schedule an appointment</div>
+          <div class="manage-icon green">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
           </div>
-        </div>
-        <button class="manage-btn">+ New Appointment</button>
-        <button class="manage-btn">View Calendar</button>
-      </div>
-
-      <div class="manage-card">
-        <div class="manage-header">
-          <div class="manage-icon green">🕐</div>
           <div>
             <div class="manage-title">Today's Queue</div>
-            <div class="manage-sub">0 appointments today</div>
+            <div class="manage-sub" id="queueSub">Loading...</div>
           </div>
         </div>
-        <p style="font-size:0.82rem;color:var(--outline);text-align:center;padding:12px 0;">No appointments today.</p>
-        <button class="add-member-btn">+ Add Appointment</button>
+        <div id="queueList">
+          <p style="font-size:0.82rem;color:var(--outline);text-align:center;padding:12px 0;">Loading...</p>
+        </div>
       </div>
     </div>
   </div>
@@ -157,5 +244,232 @@
   </div>
 </main>
 
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+let allBookings = [];
+let activeFilters = { date: '', status: '', treatment: '' };
+
+// ── Helpers ────────────────────────────────────────────────
+let toastTimer = null;
+function toast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('error', isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// Returns local-midnight-based start/end of the current week (Sun–Sat), end inclusive of full day.
+function weekRange() {
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
+  return { start, end };
+}
+
+// Parses an "YYYY-MM-DD" string as a local date (avoids UTC-shift bugs from `new Date('YYYY-MM-DD')`).
+function parseLocalDate(dateStr) {
+  if (!dateStr) return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+}
+
+function normStatus(status) {
+  return (status ?? '').toString().toUpperCase();
+}
+
+function badge(status) {
+  const s = normStatus(status).toLowerCase();
+  return `<span class="badge ${s || 'pending'}">${status ?? '-'}</span>`;
+}
+
+function patientName(b) {
+  return (b.patient?.fullName ?? b.patient?.full_name ??
+    [b.patient?.firstName ?? b.patient?.first_name, b.patient?.lastName ?? b.patient?.last_name]
+      .filter(Boolean).join(' ')) || '-';
+}
+
+function dentistName(b) {
+  const first = b.dentist?.firstName ?? b.dentist?.first_name ?? '';
+  const last  = b.dentist?.lastName  ?? b.dentist?.last_name  ?? '';
+  const name = `${first} ${last}`.trim();
+  return name || b.dentist?.fullName || b.dentist?.full_name || '-';
+}
+
+function getStatus(b) {
+  return normStatus(b.status);
+}
+
+// ── Render table ───────────────────────────────────────────
+function renderTable(bookings) {
+  const tbody = document.getElementById('scheduleTbody');
+  if (!bookings.length) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No appointments found.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = bookings.map(b => {
+    const status = getStatus(b);
+    const id = b.appointmentId ?? b.id;
+    return `
+    <tr>
+      <td>${patientName(b)}</td>
+      <td>${b.treatmentType ?? '-'}</td>
+      <td>${dentistName(b)}</td>
+      <td>${b.appointmentDate ?? '-'} ${b.appointmentTime ?? ''}</td>
+      <td>${badge(b.status)}</td>
+      <td>
+        ${status === 'PENDING' ? `
+          <button class="action-btn complete" data-id="${id}" data-status="COMPLETED" onclick="updateStatus(this)">✔ Done</button>
+          <button class="action-btn cancel"  data-id="${id}" data-status="CANCELED" onclick="updateStatus(this)">✕ Cancel</button>
+        ` : '—'}
+      </td>
+    </tr>
+  `;
+  }).join('');
+}
+
+// ── Stats ──────────────────────────────────────────────────
+function renderStats(bookings) {
+  const today = todayStr();
+  const { start, end } = weekRange();
+
+  const todays = bookings.filter(b => b.appointmentDate === today).length;
+
+  const completed = bookings.filter(b => {
+    const d = parseLocalDate(b.appointmentDate);
+    if (!d) return false;
+    return getStatus(b) === 'COMPLETED' && d >= start && d <= end;
+  }).length;
+
+  const pending  = bookings.filter(b => getStatus(b) === 'PENDING').length;
+  const canceled = bookings.filter(b => getStatus(b) === 'CANCELED').length;
+
+  document.getElementById('statToday').textContent     = todays;
+  document.getElementById('statCompleted').textContent = completed;
+  document.getElementById('statPending').textContent   = pending;
+  document.getElementById('statCanceled').textContent  = canceled;
+}
+
+// ── Today's Queue ──────────────────────────────────────────
+function renderQueue(bookings) {
+  const today  = todayStr();
+  const todays = bookings
+    .filter(b => b.appointmentDate === today)
+    .sort((a, b) => (a.appointmentTime ?? '').localeCompare(b.appointmentTime ?? ''));
+
+  document.getElementById('queueSub').textContent =
+    `${todays.length} appointment${todays.length !== 1 ? 's' : ''} today`;
+
+  const list = document.getElementById('queueList');
+  if (!todays.length) {
+    list.innerHTML = `<p style="font-size:0.82rem;color:var(--outline);text-align:center;padding:12px 0;">No appointments today.</p>`;
+    return;
+  }
+  list.innerHTML = todays.map(b => `
+    <div class="queue-item">
+      <span class="queue-time">${b.appointmentTime ?? '-'}</span>
+      <span class="queue-info">${patientName(b)}<br>
+        <span style="font-size:0.75rem">${b.treatmentType ?? '-'}</span>
+      </span>
+      ${badge(b.status)}
+    </div>
+  `).join('');
+}
+
+// ── Filters ────────────────────────────────────────────────
+function applyFilters() {
+  activeFilters = {
+    date:      document.getElementById('filterDate').value,
+    status:    normStatus(document.getElementById('filterStatus').value),
+    treatment: document.getElementById('filterTreatment').value.toUpperCase()
+  };
+
+  let filtered = [...allBookings];
+  if (activeFilters.date)      filtered = filtered.filter(b => b.appointmentDate === activeFilters.date);
+  if (activeFilters.status)    filtered = filtered.filter(b => getStatus(b) === activeFilters.status);
+  if (activeFilters.treatment) filtered = filtered.filter(b => (b.treatmentType ?? '').toUpperCase() === activeFilters.treatment);
+
+  renderTable(filtered);
+}
+
+function resetFilters() {
+  document.getElementById('filterDate').value      = '';
+  document.getElementById('filterStatus').value    = '';
+  document.getElementById('filterTreatment').value = '';
+  activeFilters = { date: '', status: '', treatment: '' };
+  renderTable(allBookings);
+}
+
+// ── Update status ──────────────────────────────────────────
+async function updateStatus(btnEl) {
+  const id     = btnEl.getAttribute('data-id');
+  const status = btnEl.getAttribute('data-status');
+  const label  = status === 'COMPLETED' ? 'complete' : 'cancel';
+  if (!confirm(`Mark this appointment as ${label}?`)) return;
+
+  const row = btnEl.closest('tr');
+  row?.querySelectorAll('button').forEach(b => b.disabled = true);
+
+  try {
+    const res = await fetch(`${API}/appointments/${id}/status?status=${encodeURIComponent(status)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status}${text ? ': ' + text : ''}`);
+    }
+    toast(`Appointment marked as ${status.toLowerCase()}`);
+    await loadSchedule();
+  } catch (err) {
+    console.error('Status update failed:', err);
+    toast(`Failed to update status (${err.message || 'network error'})`, true);
+    row?.querySelectorAll('button').forEach(b => b.disabled = false);
+  }
+}
+
+// ── Load all ───────────────────────────────────────────────
+async function loadSchedule() {
+  try {
+    const res = await fetch(`${API}/admin/bookings`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const bookings = await res.json();
+    if (!Array.isArray(bookings)) throw new Error('Response was not an array');
+
+    allBookings = bookings;
+    renderStats(bookings);
+    renderQueue(bookings);
+
+    // Re-apply any active filters after reload instead of always showing everything
+    if (activeFilters.date || activeFilters.status || activeFilters.treatment) {
+      applyFilters();
+    } else {
+      renderTable(bookings);
+    }
+  } catch (err) {
+    console.error('Load error:', err);
+    document.getElementById('scheduleTbody').innerHTML =
+      `<tr class="empty-row"><td colspan="6">Failed to load appointments (${err.message}). Check that the backend is running at ${API}.</td></tr>`;
+    document.getElementById('queueList').innerHTML =
+      `<p style="font-size:0.82rem;color:var(--outline);text-align:center;padding:12px 0;">Failed to load.</p>`;
+    document.getElementById('queueSub').textContent = 'Error loading';
+  }
+}
+
+loadSchedule();
+</script>
 </body>
 </html>

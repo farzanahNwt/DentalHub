@@ -1,37 +1,34 @@
 package dentist.dentalhub.controller;
 
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+
 import dentist.dentalhub.model.Appointment;
 import dentist.dentalhub.model.Patient;
 import dentist.dentalhub.service.AppointmentService;
 import dentist.dentalhub.service.PatientService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.*;
 import jakarta.servlet.http.HttpSession;
-import java.util.List;
-import java.util.Optional;
 
 /**
- * Controller to handle Patient module: registration, login, dashboard, and profile.
+ * Controller to handle Patient module: registration, login, dashboard, profile, appointments, and password management.
  */
 @Controller
 @RequestMapping("/patients")
 public class PatientController {
 
-
-    //  Fields are INSIDE the class
     private final PatientService patientService;
     private final AppointmentService appointmentService;
 
-    // Both services injected in constructor
     public PatientController(PatientService patientService, AppointmentService appointmentService) {
         this.patientService = patientService;
         this.appointmentService = appointmentService;
     }
 
     // --------------------- REGISTER ---------------------
-
     @GetMapping("/register")
     public String showRegisterForm(Model model) {
         model.addAttribute("patient", new Patient());
@@ -50,7 +47,6 @@ public class PatientController {
     }
 
     // --------------------- LOGIN ---------------------
-
     @GetMapping("/login")
     public String showLoginForm(Model model) {
         model.addAttribute("patient", new Patient());
@@ -62,24 +58,18 @@ public class PatientController {
                                @RequestParam String password,
                                HttpSession session,
                                Model model) {
-        // 1. Delegate authentication to your PatientService
-        Optional<Patient> patient = patientService.login(email, password);
-
-        if (patient.isPresent()) {
-            // FIX: Use "loggedInPatient" to match all your other dashboard/profile methods
-            session.setAttribute("loggedInPatient", patient.get());
+        Optional<Patient> patientOpt = PatientService.login(email, password);
+        if (patientOpt.isPresent()) {
+            Patient patient = patientOpt.get();
+            session.setAttribute("loggedInPatient", patient);
             session.setAttribute("role", "PATIENT");
-
-            // FIX: Redirect to the official mapping URL instead of returning raw view string
             return "redirect:/patients/dashboard";
         }
-
         model.addAttribute("error", "Invalid email or password.");
         return "login";
     }
 
     // --------------------- DASHBOARD ---------------------
-
     @GetMapping("/dashboard")
     public String patientDashboard(HttpSession session, Model model) {
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
@@ -87,50 +77,73 @@ public class PatientController {
 
         model.addAttribute("patient", patient);
 
-        // Fetch appointments for this patient
         List<Appointment> appointments = appointmentService.getAppointmentsByPatient(patient);
         model.addAttribute("appointments", appointments);
 
-        // 🆕 NEW CODE ADDED HERE: Calculate and pass the counts for the dynamic stats row
-        long upcoming = appointments.stream()
+        long upcomingCount = appointments.stream()
                 .filter(a -> "CONFIRMED".equalsIgnoreCase(a.getStatus()) ||
                         "PENDING".equalsIgnoreCase(a.getStatus()))
                 .count();
 
-        long completed = appointments.stream()
+        long completedCount = appointments.stream()
                 .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus()))
                 .count();
 
-        model.addAttribute("upcomingCount", upcoming);
-        model.addAttribute("completedCount", completed);
+        model.addAttribute("upcomingCount", upcomingCount);
+        model.addAttribute("completedCount", completedCount);
 
         return "patient-dashboard";
     }
 
-    // --------------------- PROFILE ---------------------
+    // --------------------- APPOINTMENTS ---------------------
+    @GetMapping("/appointments")
+    public String patientAppointments(HttpSession session, Model model) {
+        Patient patient = (Patient) session.getAttribute("loggedInPatient");
+        if (patient == null) return "redirect:/patients/login";
 
+        model.addAttribute("patient", patient);
+        List<Appointment> appointments = appointmentService.getAppointmentsByPatient(patient);
+        model.addAttribute("appointments", appointments);
+        model.addAttribute("appointment", new Appointment());
+
+        return "booking";
+    }
+
+    @PostMapping("/appointments/book")
+    public String processBookingForm(@ModelAttribute("appointment") Appointment appointment,
+                                     HttpSession session) {
+        Patient patient = (Patient) session.getAttribute("loggedInPatient");
+        if (patient == null) return "redirect:/patients/login";
+
+        appointment.setPatient(patient);
+        appointment.setStatus("PENDING");
+
+        appointmentService.saveAppointment(appointment);
+
+        return "redirect:/patients/dashboard";
+    }
+
+    // --------------------- PROFILE ---------------------
     @GetMapping("/profile")
     public String patientProfile(HttpSession session, Model model) {
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
         if (patient == null) return "redirect:/patients/login";
 
         model.addAttribute("patient", patient);
-
-        // Pass appointments and counts for the stats card
         List<Appointment> appointments = appointmentService.getAppointmentsByPatient(patient);
         model.addAttribute("appointments", appointments);
 
-        long upcoming = appointments.stream()
+        long upcomingCount = appointments.stream()
                 .filter(a -> "CONFIRMED".equalsIgnoreCase(a.getStatus()) ||
                         "PENDING".equalsIgnoreCase(a.getStatus()))
                 .count();
 
-        long completed = appointments.stream()
+        long completedCount = appointments.stream()
                 .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus()))
                 .count();
 
-        model.addAttribute("upcomingCount", upcoming);
-        model.addAttribute("completedCount", completed);
+        model.addAttribute("upcomingCount", upcomingCount);
+        model.addAttribute("completedCount", completedCount);
 
         return "patient-profile";
     }
@@ -150,29 +163,10 @@ public class PatientController {
         patientService.save(patient);
         session.setAttribute("loggedInPatient", patient);
 
-        model.addAttribute("patient", patient);
-        model.addAttribute("success", "Profile updated successfully");
-
-        // Re-add appointments for the stats card
-        List<Appointment> appointments = appointmentService.getAppointmentsByPatient(patient);
-        model.addAttribute("appointments", appointments);
-
-        long upcoming = appointments.stream()
-                .filter(a -> "CONFIRMED".equalsIgnoreCase(a.getStatus()) ||
-                        "PENDING".equalsIgnoreCase(a.getStatus()))
-                .count();
-        long completed = appointments.stream()
-                .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus()))
-                .count();
-
-        model.addAttribute("upcomingCount", upcoming);
-        model.addAttribute("completedCount", completed);
-
-        return "patient-profile";
+        return patientProfile(session, model); // reuse profile method to reload data
     }
 
     // --------------------- CHANGE PASSWORD ---------------------
-
     @PostMapping("/change-password")
     public String changePassword(@RequestParam String currentPassword,
                                  @RequestParam String newPassword,
@@ -182,14 +176,15 @@ public class PatientController {
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
         if (patient == null) return "redirect:/patients/login";
 
-        // Re-add required model attributes regardless of outcome
         List<Appointment> appointments = appointmentService.getAppointmentsByPatient(patient);
         model.addAttribute("appointments", appointments);
         model.addAttribute("upcomingCount", appointments.stream()
                 .filter(a -> "CONFIRMED".equalsIgnoreCase(a.getStatus()) ||
-                        "PENDING".equalsIgnoreCase(a.getStatus())).count());
+                        "PENDING".equalsIgnoreCase(a.getStatus()))
+                .count());
         model.addAttribute("completedCount", appointments.stream()
-                .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus())).count());
+                .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus()))
+                .count());
         model.addAttribute("patient", patient);
 
         if (!patient.getPassword().equals(currentPassword)) {
@@ -204,14 +199,12 @@ public class PatientController {
         patient.setPassword(newPassword);
         patientService.save(patient);
         session.setAttribute("loggedInPatient", patient);
-
         model.addAttribute("success", "Password updated successfully");
+
         return "patient-profile";
     }
 
-
     // --------------------- LOGOUT ---------------------
-
     @GetMapping("/logout")
     public String logoutPatient(HttpSession session) {
         session.invalidate();

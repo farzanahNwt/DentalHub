@@ -1,12 +1,13 @@
 package dentist.dentalhub.service;
 
-import dentist.dentalhub.model.Dentist;
-import dentist.dentalhub.repository.DentistRepository;
+import java.util.List;
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
-import java.util.Optional;
+import dentist.dentalhub.model.Dentist;
+import dentist.dentalhub.repository.DentistRepository;
 
 @Service
 public class DentistService {
@@ -54,6 +55,20 @@ public class DentistService {
     public boolean emailExists(String email) {
         return dentistRepository.existsByEmail(email);
     }
+    public List<Dentist> findAll() {
+    return dentistRepository.findAll();
+}
+ 
+public boolean existsById(Long id) {
+    return dentistRepository.existsById(id);
+}
+ 
+public void deleteById(Long id) {
+    dentistRepository.deleteById(id);
+}
+ 
+    
+    
 
 
 

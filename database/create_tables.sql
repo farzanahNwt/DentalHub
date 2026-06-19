@@ -48,8 +48,7 @@ CREATE TABLE patients (
 
 CREATE TABLE dentists (
                           dentist_id      NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-                          first_name      VARCHAR2(50)  NOT NULL,
-                          last_name       VARCHAR2(50)  NOT NULL,
+                          full_name      VARCHAR2(50)  NOT NULL,
                           email           VARCHAR2(100) NOT NULL UNIQUE,
                           password        VARCHAR2(255) NOT NULL,
                           phone           VARCHAR2(20),
@@ -85,3 +84,10 @@ CREATE TABLE appointments (
                               CONSTRAINT fk_appointment_patient FOREIGN KEY (patient_id) REFERENCES patients(patient_id) ON DELETE CASCADE,
                               CONSTRAINT fk_appointment_dentist FOREIGN KEY (dentist_id) REFERENCES dentists(dentist_id) ON DELETE CASCADE
 );
+
+
+ALTER TABLE patients MODIFY password NULL;
+ALTER TABLE dentists MODIFY password NULL;
+SELECT column_name FROM all_tab_columns WHERE table_name = 'DENTIST';
+DESC E228142.DENTIST;
+

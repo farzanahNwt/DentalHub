@@ -16,20 +16,26 @@ public class AppointmentService {
         this.appointmentRepository = appointmentRepository;
     }
 
+    public List<Appointment> getAppointmentsByPatient(Patient patient) {
+        return appointmentRepository.findByPatient(patient);
+    }
+
+    public void saveAppointment(Appointment appointment) {
+        appointmentRepository.save(appointment);
+    }
+
+    // Handle what AppointmentController line 43 is calling
     public void bookAppointment(Appointment appointment) {
         appointmentRepository.save(appointment);
     }
 
-    // ✅ Uses Patient object — matches new repository method
-    public List<Appointment> getAppointmentsByPatient(Patient patient) {
-        return appointmentRepository.findByPatientOrderByAppointmentDateDesc(patient);
+    // 🔥 FIXED: Now returns Optional<Appointment> so AppointmentController line 64 can use .ifPresent()
+    public Optional<Appointment> getAppointmentDetails(Long id) {
+        return appointmentRepository.findById(id);
     }
 
-    public Optional<Appointment> getAppointmentDetails(Long appointmentId) {
-        return appointmentRepository.findById(appointmentId);
-    }
-
-    public void cancelAppointment(Long appointmentId) {
-        appointmentRepository.deleteById(appointmentId);
+    // Cancel/Delete logic for AppointmentController line 70
+    public void cancelAppointment(Long id) {
+        appointmentRepository.deleteById(id);
     }
 }

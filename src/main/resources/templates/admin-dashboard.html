@@ -5,8 +5,241 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Admin Oversight – DentalHub</title>
   <link rel="stylesheet" href="dentalhub.css"/>
+  <style>
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #fff;
+      opacity: 0;
+      transform: translateX(40px);
+      transition: all 0.3s ease;
+      pointer-events: none;
+      min-width: 220px;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(0);
+      pointer-events: auto;
+    }
+    .toast.success { background: #1D9E75; }
+    .toast.error   { background: #E24B4A; }
+    .toast.info    { background: #378ADD; }
+
+    .skeleton {
+      background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.4s infinite;
+      border-radius: 6px;
+      height: 16px;
+      display: inline-block;
+    }
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-bar input,
+    .filter-bar select {
+      padding: 7px 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 13px;
+      outline: none;
+    }
+    .filter-bar input:focus,
+    .filter-bar select:focus {
+      border-color: #378ADD;
+    }
+    .filter-bar input { flex: 1; min-width: 180px; }
+
+    table tbody tr:hover { background: #f9f9fb; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .badge-confirmed  { background: #EAF3DE; color: #3B6D11; }
+    .badge-pending    { background: #FAEEDA; color: #854F0B; }
+    .badge-cancelled  { background: #FCEBEB; color: #A32D2D; }
+    .badge-completed  { background: #E6F1FB; color: #185FA5; }
+
+    .btn-view {
+      padding: 5px 12px;
+      font-size: 12px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      cursor: pointer;
+      background: #fff;
+      margin-right: 4px;
+      transition: background 0.15s;
+    }
+    .btn-view:hover { background: #f0f4ff; border-color: #378ADD; color: #185FA5; }
+
+    .btn-cancel {
+      padding: 5px 12px;
+      font-size: 12px;
+      border: 1px solid #f0c0c0;
+      border-radius: 5px;
+      cursor: pointer;
+      background: #fff;
+      color: #A32D2D;
+      transition: background 0.15s;
+    }
+    .btn-cancel:hover { background: #FCEBEB; }
+
+    .pagination {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      margin-top: 14px;
+      align-items: center;
+      font-size: 13px;
+    }
+    .pagination button {
+      padding: 5px 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      background: #fff;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .pagination button.active   { background: #378ADD; color: #fff; border-color: #378ADD; }
+    .pagination .page-info      { color: #888; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px 28px 20px;
+      width: 420px;
+      max-width: 95vw;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+    }
+    .modal h3 { margin: 0 0 16px; font-size: 17px; font-weight: 600; }
+    .modal .modal-row { display: flex; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+    .modal .modal-label { color: #888; min-width: 110px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+    .modal-actions button {
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid #ddd;
+      background: #fff;
+    }
+    .modal-actions .btn-primary {
+      background: #378ADD;
+      color: #fff;
+      border-color: #378ADD;
+    }
+
+    .confirm-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+    }
+    .confirm-overlay.open { display: flex; }
+    .confirm-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px 24px 18px;
+      width: 340px;
+      max-width: 95vw;
+    }
+    .confirm-box h4 { margin: 0 0 8px; font-size: 16px; }
+    .confirm-box p  { margin: 0 0 18px; font-size: 14px; color: #555; }
+    .confirm-box .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .confirm-box .confirm-actions button {
+      padding: 7px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      border: 1px solid #ddd;
+      background: #fff;
+    }
+    .confirm-box .confirm-actions .btn-danger {
+      background: #E24B4A;
+      color: #fff;
+      border-color: #E24B4A;
+    }
+
+    .stat-card { cursor: default; }
+  </style>
 </head>
 <body>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- View Booking Modal -->
+<div class="modal-overlay" id="viewModal">
+  <div class="modal">
+    <h3>Booking Details</h3>
+    <div id="modalContent"></div>
+    <div class="modal-actions">
+      <button onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cancel Confirm Dialog -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <h4>Cancel Booking</h4>
+    <p>Are you sure you want to cancel this booking? This action cannot be undone.</p>
+    <div class="confirm-actions">
+      <button onclick="closeConfirm()">Keep It</button>
+      <button class="btn-danger" id="confirmCancelBtn">Yes, Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Logout Confirm Dialog -->
+<div class="confirm-overlay" id="logoutConfirm">
+  <div class="confirm-box">
+    <h4>Log out</h4>
+    <p>Are you sure you want to log out?</p>
+    <div class="confirm-actions">
+      <button onclick="document.getElementById('logoutConfirm').classList.remove('open')">Stay</button>
+      <button class="btn-danger" onclick="window.location.href='login.html'">Log Out</button>
+    </div>
+  </div>
+</div>
 
 <!-- Sidebar -->
 <aside class="sidebar">
@@ -21,13 +254,9 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
     Manage Schedules
   </a>
-  <a href="admin-patient.html" class="nav-item">
+  <a href="admin-records.html" class="nav-item">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-    Patient Records
-  </a>
-  <a href="admin-dentist.html" class="nav-item">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
-    Dentist Records
+    Patient & Dentist Records
   </a>
 
   <div class="sidebar-footer">
@@ -40,8 +269,8 @@
     </div>
   </div>
   <div class="sidebar-links">
-    <a href="#">Help Center</a>
-    <a href="#" class="logout">↩ Logout</a>
+    <a href="help.html">Help Center</a>
+    <a href="#" class="logout" onclick="event.preventDefault(); document.getElementById('logoutConfirm').classList.add('open')">↩ Logout</a>
   </div>
 </aside>
 
@@ -49,135 +278,284 @@
 <div class="main">
   <div class="topbar">
     <h1>Admin Oversight</h1>
-    <div class="topbar-right">
-      <div class="search-bar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search patients or records...</div>
-      <button class="notif-btn"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></button>
-    </div>
   </div>
 
   <!-- Stats -->
   <div class="stats">
     <div class="stat-card">
       <div class="stat-card-top">
-        <div class="stat-icon blue"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5s7 2 7 5"/><circle cx="17" cy="8" r="2.5"/><path d="M16 12.5c2.5.4 5 2 5 4.5"/></svg></div>
-        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+        <div class="stat-icon blue">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M2 20c0-3 3-5 7-5s7 2 7 5"/><circle cx="17" cy="8" r="2.5"/><path d="M16 12.5c2.5.4 5 2 5 4.5"/></svg>
+        </div>
       </div>
       <div class="stat-label">Total Patients</div>
-      <div class="stat-value" id="statPatients">0</div>
+      <div class="stat-value" id="statPatients"><span class="skeleton" style="width:60px;"></span></div>
     </div>
+
     <div class="stat-card">
       <div class="stat-card-top">
-        <div class="stat-icon indigo"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v3h6V3"/><path d="M8 11h8M8 15h8M8 19h5"/></svg></div>
-        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+        <div class="stat-icon indigo">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v3h6V3"/><path d="M8 11h8M8 15h8M8 19h5"/></svg>
+        </div>
       </div>
       <div class="stat-label">Total Dentists</div>
-      <div class="stat-value" id="statDentists">0</div>
+      <div class="stat-value" id="statDentists"><span class="skeleton" style="width:60px;"></span></div>
     </div>
+
     <div class="stat-card">
       <div class="stat-card-top">
-        <div class="stat-icon green"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
+        <div class="stat-icon green">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
       </div>
-      <div class="stat-label">Total Bookings</div>
-      <div class="stat-value" id="statBookings">0</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-card-top">
-        <div class="stat-icon gray"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1.4 1.1-2 2.5-2s2.5.7 2.5 2-1.1 1.8-2.5 2-2.5.7-2.5 2 1.1 2 2.5 2 2.5-.6 2.5-2"/></svg></div>
-        <span class="stat-badge" style="color:var(--outline); background:var(--surface-container);">—</span>
-      </div>
-      
+      <div class="stat-label">Total Bookings Today</div>
+      <div class="stat-value" id="statBookings"><span class="skeleton" style="width:60px;"></span></div>
     </div>
   </div>
 
-  <!-- Content Grid -->
-  <div class="content-grid">
-
-    <!-- Recent Bookings -->
-    <div class="card">
-      <div class="card-header">
-        <h2>Recent Bookings</h2>
-        <a href="#">View All</a>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Patient</th>
-            <th>Service</th>
-            <th>Doctor</th>
-            <th>Status</th>
-            <th>Action</th>
-          </tr>
-        </thead>
-        <tbody id="bookingsTbody">
-          <tr class="empty-row">
-            <td colspan="5">No recent bookings.</td>
-          </tr>
-        </tbody>
-      </table>
+  <!-- Content -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Recent Bookings</h2>
+      <a href="admin-bookings.html">View All</a>
     </div>
 
-    <!-- Right Panel -->
-    <div class="right-panel">
-
-      <!-- Manage Patients -->
-      <div class="manage-card">
-        <div class="manage-header">
-          <div class="manage-icon blue"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
-          <div>
-            <div class="manage-title">Manage Patients</div>
-            <div class="manage-sub">Active records and intake</div>
-          </div>
-        </div>
-        <button class="manage-btn" onclick="location.href='manage-users.html'">Add New Patient</button>
-        <button class="manage-btn" onclick="location.href='manage-users.html'">Search Directory</button>
-      </div>
-
-      <!-- Manage Dentists -->
-      <div class="manage-card">
-        <div class="manage-header">
-          <div class="manage-icon green"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-          <div>
-            <div class="manage-title">Manage Dentists</div>
-            <div class="manage-sub">Schedules and rosters</div>
-          </div>
-        </div>
-        <div id="dentistRoster">
-          <div style="text-align:center; color:var(--outline); padding:24px 12px; font-size:0.82rem;">
-            No dentists added yet.
-          </div>
-        </div>
-        <button class="add-member-btn" onclick="location.href='manage-schedules.html'">+ Add Team Member</button>
-      </div>
-
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <input type="text" id="searchInput" placeholder="Search patient or doctor…" oninput="applyFilters()"/>
+      <select id="statusFilter" onchange="applyFilters()">
+        <option value="">All Statuses</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Pending">Pending</option>
+        <option value="Cancelled">Cancelled</option>
+        <option value="Completed">Completed</option>
+      </select>
+      <input type="date" id="dateFilter" onchange="applyFilters()" title="Filter by date"/>
     </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Patient</th>
+          <th>Service</th>
+          <th>Doctor</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="bookingsTbody">
+        <tr class="empty-row">
+          <td colspan="6">
+            <span class="skeleton" style="width:200px;"></span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination" id="pagination"></div>
   </div>
 
   <div class="footer">
     <span>© 2024 DentalHub. All rights reserved.</span>
     <div>
-      <a href="#">Privacy Policy</a>
-      <a href="#">Terms of Service</a>
-      <a href="#">Patient Rights</a>
-      <a href="#">FAQ</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Service</a>
+      <a href="patient-rights.html">Patient Rights</a>
+      <a href="faq.html">FAQ</a>
     </div>
   </div>
 </div>
 
 <script>
-  const API = 'http://localhost:8080/api';
+const API = 'http://localhost:8080/api';
+const PAGE_SIZE = 10;
 
-  async function loadStats() {
-    try {
-      const [dentists, admins] = await Promise.all([
-        fetch(`${API}/admins/manage/dentists`).then(r => r.json()),
-        fetch(`${API}/admins`).then(r => r.json())
-      ]);
-      document.getElementById('statDentists').textContent = dentists.length;
-    } catch(e) { console.log('API not available'); }
+let allBookings = [];
+let filteredBookings = [];
+let currentPage = 1;
+let pendingCancelId = null;
+
+// ── Toast ──────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 350);
+  }, 3000);
+}
+
+// ── Modal ──────────────────────────────────────────────
+function openModal(b) {
+  const fmt = v => v ?? '—';
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-row"><span class="modal-label">Patient</span><span>${fmt(b.patient?.firstName)} ${fmt(b.patient?.lastName)}</span></div>
+    <div class="modal-row"><span class="modal-label">Doctor</span><span>${fmt(b.dentist?.firstName)} ${fmt(b.dentist?.lastName)}</span></div>
+    <div class="modal-row"><span class="modal-label">Service</span><span>${fmt(b.treatmentType)}</span></div>
+    <div class="modal-row"><span class="modal-label">Date & Time</span><span>${fmt(b.appointmentDate)} ${fmt(b.appointmentTime)}</span></div>
+    <div class="modal-row"><span class="modal-label">Status</span><span>${badgePill(b.status)}</span></div>
+    <div class="modal-row"><span class="modal-label">Booking ID</span><span style="color:#888;font-size:13px;">${fmt(b.appointmentId)}</span></div>
+    ${b.notes ? `<div class="modal-row"><span class="modal-label">Notes</span><span>${b.notes}</span></div>` : ''}
+  `;
+  document.getElementById('viewModal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('viewModal').classList.remove('open');
+}
+
+// ── Cancel confirm ─────────────────────────────────────
+function confirmCancel(id) {
+  pendingCancelId = id;
+  document.getElementById('confirmOverlay').classList.add('open');
+  document.getElementById('confirmCancelBtn').onclick = executeCancel;
+}
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('open');
+  pendingCancelId = null;
+}
+async function executeCancel() {
+  closeConfirm();
+  try {
+    const res = await fetch(`${API}/admin/bookings/${pendingCancelId}/cancel`, { method: 'PUT' });
+    if (!res.ok) throw new Error();
+    showToast('Booking cancelled successfully.', 'success');
+    loadStats();
+  } catch {
+    showToast('Failed to cancel booking. Please try again.', 'error');
+  }
+}
+
+// ── Badge helper ───────────────────────────────────────
+function badgePill(status) {
+  const map = {
+    confirmed: 'badge-confirmed',
+    pending:   'badge-pending',
+    cancelled: 'badge-cancelled',
+    completed: 'badge-completed',
+  };
+  const cls = map[(status || '').toLowerCase()] || '';
+  return `<span class="badge ${cls}">${status ?? '—'}</span>`;
+}
+
+// ── Filters & pagination ───────────────────────────────
+function applyFilters() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const status = document.getElementById('statusFilter').value.toLowerCase();
+  const date   = document.getElementById('dateFilter').value;
+
+  filteredBookings = allBookings.filter(b => {
+    const name = `${b.patient?.firstName ?? ''} ${b.patient?.lastName ?? ''} ${b.dentist?.firstName ?? ''} ${b.dentist?.lastName ?? ''}`.toLowerCase();
+    const matchSearch = !search || name.includes(search) || (b.treatmentType ?? '').toLowerCase().includes(search);
+    const matchStatus = !status || (b.status ?? '').toLowerCase() === status;
+    const matchDate   = !date   || (b.appointmentDate ?? '').startsWith(date);
+    return matchSearch && matchStatus && matchDate;
+  });
+
+  currentPage = 1;
+  renderTable();
+  renderPagination();
+}
+
+function renderTable() {
+  const tbody = document.getElementById('bookingsTbody');
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const page  = filteredBookings.slice(start, start + PAGE_SIZE);
+
+  if (page.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No bookings found.</td></tr>`;
+    return;
   }
 
-  loadStats();
+  tbody.innerHTML = page.map(b => `
+    <tr>
+      <td>${b.patient?.firstName ?? '—'} ${b.patient?.lastName ?? ''}</td>
+      <td>${b.treatmentType ?? '—'}</td>
+      <td>${b.dentist?.firstName ?? '—'} ${b.dentist?.lastName ?? ''}</td>
+      <td>${b.appointmentDate ?? '—'}</td>
+      <td>${badgePill(b.status)}</td>
+      <td>
+        <button class="btn-view" onclick='openModal(${JSON.stringify(b).replace(/'/g,"&#39;")})'>View</button>
+        ${(b.status ?? '').toLowerCase() !== 'cancelled' ? `<button class="btn-cancel" onclick="confirmCancel('${b.appointmentId}')">Cancel</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPagination() {
+  const total = Math.ceil(filteredBookings.length / PAGE_SIZE);
+  const pg = document.getElementById('pagination');
+  if (total <= 1) { pg.innerHTML = ''; return; }
+
+  let html = `<span class="page-info">Page ${currentPage} of ${total}</span>`;
+  html += `<button onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹ Prev</button>`;
+
+  for (let i = 1; i <= total; i++) {
+    if (total > 7 && Math.abs(i - currentPage) > 2 && i !== 1 && i !== total) {
+      if (i === currentPage - 3 || i === currentPage + 3) html += `<span>…</span>`;
+      continue;
+    }
+    html += `<button class="${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+  }
+
+  html += `<button onclick="goPage(${currentPage + 1})" ${currentPage === total ? 'disabled' : ''}>Next ›</button>`;
+  pg.innerHTML = html;
+}
+
+function goPage(n) {
+  const total = Math.ceil(filteredBookings.length / PAGE_SIZE);
+  if (n < 1 || n > total) return;
+  currentPage = n;
+  renderTable();
+  renderPagination();
+}
+
+// ── Main load ──────────────────────────────────────────
+async function loadStats() {
+  try {
+    const summary = await fetch(`${API}/admin/dashboard`).then(r => {
+      if (!r.ok) throw new Error('Dashboard API error');
+      return r.json();
+    });
+    document.getElementById('statPatients').textContent = summary.totalPatients ?? 0;
+    document.getElementById('statDentists').textContent = summary.totalDentists ?? 0;
+    document.getElementById('statBookings').textContent = summary.totalBookings ?? 0;
+  } catch (e) {
+    ['statPatients','statDentists','statBookings'].forEach(id => {
+      document.getElementById(id).textContent = '—';
+    });
+    showToast('Could not load dashboard stats.', 'error');
+  }
+
+  try {
+    const bookings = await fetch(`${API}/admin/bookings`).then(r => {
+      if (!r.ok) throw new Error('Bookings API error');
+      return r.json();
+    });
+    allBookings = Array.isArray(bookings) ? bookings : [];
+    filteredBookings = [...allBookings];
+    renderTable();
+    renderPagination();
+  } catch (e) {
+    document.getElementById('bookingsTbody').innerHTML =
+      `<tr class="empty-row"><td colspan="6">Failed to load bookings. Please refresh.</td></tr>`;
+    showToast('Could not load bookings.', 'error');
+  }
+}
+
+// Close modals on overlay click
+document.getElementById('viewModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('confirmOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeConfirm();
+});
+
+loadStats();
 </script>
 </body>
 </html>

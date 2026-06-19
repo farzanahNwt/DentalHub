@@ -1,90 +1,111 @@
 package dentist.dentalhub.controller;
 
-import dentist.dentalhub.model.Appointment;
-import dentist.dentalhub.model.Patient;
-import dentist.dentalhub.model.Dentist;
-import dentist.dentalhub.service.AppointmentService;
-import dentist.dentalhub.repository.DentistRepository;
-import org.springframework.ui.Model;
-import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestMapping;
 
+import dentist.dentalhub.model.Appointment;
+import dentist.dentalhub.model.Dentist;
+import dentist.dentalhub.model.Patient;
+import dentist.dentalhub.repository.AppointmentRepository;
+import dentist.dentalhub.repository.DentistRepository;
+import dentist.dentalhub.repository.PatientRepository;
+import dentist.dentalhub.service.AppointmentService;
+
+import jakarta.servlet.http.HttpSession;
 import java.util.List;
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/appointments")
 public class AppointmentController {
 
+    @Autowired
+    private DentistRepository dentistRepository;
 
-    private final AppointmentService appointmentService;
+    @Autowired
+    private PatientRepository patientRepository;
 
-    public AppointmentController(AppointmentService appointmentService) {
-        this.appointmentService = appointmentService;
-    }
+    @Autowired
+    private AppointmentRepository appointmentRepository;
 
-    // --------------------- BOOK FORM ---------------------
+    @Autowired
+    private AppointmentService appointmentService;
 
-    // Matches booking.html
+    // Show booking form
     @GetMapping("/book")
-    public String showBookingForm(HttpSession session, Model model) {
-        Patient patient = (Patient) session.getAttribute("loggedInPatient");
-        if (patient == null) return "redirect:/patients/login";
-
-        model.addAttribute("appointment", new Appointment());
+    public String showBookingForm(Model model) {
+        Appointment appointment = new Appointment();
+        appointment.setDentist(new Dentist());
+        model.addAttribute("appointment", appointment);
         return "booking";
     }
 
+    // Handle booking submission
     @PostMapping("/book")
     public String bookAppointment(@ModelAttribute("appointment") Appointment appointment,
                                   @RequestParam("dentistId") Long dentistId,
                                   HttpSession session,
-                                  org.springframework.ui.Model model) {
+                                  Model model) {
+
+        // Check logged-in patient
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
         if (patient == null) return "redirect:/patients/login";
 
-        // 1. Map session patient
+        // Map patient
         appointment.setPatient(patient);
 
-        // 2. Map dentist placeholder
+        // Map dentist placeholder
         Dentist dentistPlaceholder = new Dentist();
         dentistPlaceholder.setDentistId(dentistId);
         appointment.setDentist(dentistPlaceholder);
 
-        try {
-            // 3. Try saving to Oracle database
-            appointmentService.bookAppointment(appointment);
-        } catch (Exception e) {
-            // 4. If ORA-02291 triggers (or any data issue), send an error message back to the UI
-            model.addAttribute("errorMessage", "The Dentist ID '" + dentistId + "' does not exist. Please check your clinic directory.");
+        // Check dentist existence
+        if (!dentistRepository.existsById(dentistId)) {
+            model.addAttribute("errorMessage", "Dentist ID not found.");
             model.addAttribute("appointment", appointment);
-            return "booking"; // Reloads the page safely
+            return "booking";
         }
 
+        try {
+            // Save appointment via service
+            appointmentService.bookAppointment(appointment);
+        } catch (Exception e) {
+            model.addAttribute("errorMessage", "Error saving appointment. Please check Dentist ID.");
+            model.addAttribute("appointment", appointment);
+            return "booking";
+        }
+
+        appointmentRepository.save(appointment);
         return "redirect:/patients/dashboard";
     }
 
-    // FIXED: Changed from "history" to match "appointment-history" in your templates folder
+    // View patient appointment history
     @GetMapping("/history")
     public String viewHistory(HttpSession session, Model model) {
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
         if (patient == null) return "redirect:/patients/login";
 
-        // ✅ Use getAppointmentsByPatient() instead of getHistory(patientId)
         List<Appointment> history = appointmentService.getAppointmentsByPatient(patient);
         model.addAttribute("history", history);
         model.addAttribute("patient", patient);
         return "appointment-history";
     }
 
-    // Matches appointment-details.html (If you create it later for your task list)
+    // View appointment details
     @GetMapping("/details")
     public String viewDetails(@RequestParam("id") Long appointmentId, Model model) {
-        appointmentService.getAppointmentDetails(appointmentId).ifPresent(appt -> model.addAttribute("appointment", appt));
+        Optional<Appointment> appointmentOpt = appointmentService.getAppointmentDetails(appointmentId);
+        appointmentOpt.ifPresent(appt -> model.addAttribute("appointment", appt));
         return "appointment-details";
     }
 
+    // Cancel appointment
     @PostMapping("/cancel")
     public String cancel(@RequestParam("id") Long appointmentId, HttpSession session) {
         Patient patient = (Patient) session.getAttribute("loggedInPatient");
