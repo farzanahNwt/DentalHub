@@ -7,6 +7,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="dentalhub.css">
+<style>
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:0.75rem; font-weight:600; text-transform:uppercase; }
+  .badge.pending   { background:#fff3cd; color:#856404; }
+  .badge.completed { background:#d1fae5; color:#065f46; }
+  .badge.canceled  { background:#fee2e2; color:#991b1b; }
+  .action-btn { padding:4px 10px; border-radius:6px; border:1px solid var(--outline,#ccc); background:var(--surface,#fff); font-size:0.78rem; cursor:pointer; margin-right:4px; }
+  .action-btn:disabled { opacity:0.5; cursor:not-allowed; }
+  .action-btn.complete { border-color:#065f46; color:#065f46; }
+  .action-btn.cancel   { border-color:#991b1b; color:#991b1b; }
+  .toast { position:fixed; bottom:24px; right:24px; background:#1e293b; color:#fff; padding:10px 20px; border-radius:10px; font-size:0.85rem; opacity:0; transition:opacity .3s; z-index:200; max-width:320px; }
+  .toast.show { opacity:1; }
+  .toast.error { background:#991b1b; }
+</style>
 </head>
 <body>
 
@@ -25,13 +38,12 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
     Patient Records
   </a>
-  
 
   <div class="sidebar-footer">
     <div class="user-info">
-      <div class="user-avatar">DS</div>
+      <div class="user-avatar" id="userAvatar">DS</div>
       <div>
-        <div class="user-name">Dr. Smith</div>
+        <div class="user-name" id="userName">Dr. Smith</div>
         <div class="user-role">Dental Surgeon</div>
       </div>
     </div>
@@ -46,12 +58,12 @@
   <div class="topbar">
     <div class="topbar-left">
       <h1>Dashboard</h1>
-      <p>Welcome back, Dr. Smith.</p>
+      <p id="welcomeMsg">Welcome back.</p>
     </div>
     <div class="topbar-right">
       <div class="date-badge">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        Jun 15, 2026
+        <span id="todayDate">—</span>
       </div>
       <button class="notif-btn">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
@@ -59,16 +71,11 @@
     </div>
   </div>
 
-  <!-- Content grid matching screenshot layout -->
   <div class="content-grid">
     <!-- Today's Schedule -->
     <div class="card">
       <div class="card-header">
         <h2>Today's Schedule</h2>
-        <div class="view-toggle">
-          <button class="view-btn active">List View</button>
-          <button class="view-btn">Timeline</button>
-        </div>
       </div>
       <table>
         <thead>
@@ -80,28 +87,26 @@
             <th>Action</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td colspan="5" style="text-align:center;color:var(--outline);padding:48px;">No appointments scheduled for today.</td>
-          </tr>
+        <tbody id="scheduleTbody">
+          <tr><td colspan="5" style="text-align:center;color:var(--outline);padding:48px;">Loading…</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="right-panel">
-      <!-- Mini stats matching screenshot -->
+      <!-- Mini stats -->
       <div class="mini-stats">
         <div class="mini-card dark">
           <div class="mini-label">Patients Today</div>
-          <div class="mini-value">0</div>
-          <div class="mini-sub">No data yet</div>
-          <div class="progress-bar-wrap"><div class="progress-bar" style="width:0%"></div></div>
+          <div class="mini-value" id="patientsTodayVal">0</div>
+          <div class="mini-sub" id="patientsTodaySub">No data yet</div>
+          <div class="progress-bar-wrap"><div class="progress-bar" id="patientsTodayBar" style="width:0%"></div></div>
         </div>
         <div class="mini-card light">
           <div class="mini-label">Completed</div>
-          <div class="mini-value">0</div>
-          <div class="mini-sub">0% Progress</div>
-          <div class="progress-bar-wrap light-bg"><div class="progress-bar primary" style="width:0%"></div></div>
+          <div class="mini-value" id="completedVal">0</div>
+          <div class="mini-sub" id="completedSub">0% Progress</div>
+          <div class="progress-bar-wrap light-bg"><div class="progress-bar primary" id="completedBar" style="width:0%"></div></div>
         </div>
       </div>
 
@@ -109,34 +114,16 @@
       <div class="patient-detail-card">
         <div class="pd-header">
           <h3>Patient Detail</h3>
-          <a href="#">✎</a>
         </div>
         <div class="pd-photo">🙂<div class="pd-online"></div></div>
-        <div class="pd-name">No patient selected</div>
-        <div class="pd-last">—</div>
+        <div class="pd-name" id="pdName">No patient selected</div>
+        <div class="pd-last" id="pdLast">—</div>
         <hr class="pd-divider">
         <div class="pd-section-label">Known Allergies</div>
-        <div style="font-size:0.82rem;color:var(--outline);margin-bottom:12px;">—</div>
+        <div style="font-size:0.82rem;color:var(--outline);margin-bottom:12px;" id="pdAllergies">—</div>
         <div class="pd-section-label">Next Steps</div>
-        <div style="font-size:0.82rem;color:var(--outline);margin-bottom:4px;">—</div>
-        <button class="send-btn">Send Pre-op Instructions</button>
-      </div>
-
-      <!-- Clinic Performance -->
-      <div class="perf-card">
-        <h3>Clinic Performance</h3>
-        <div class="perf-row">
-          <div class="perf-row-top"><span>Average Session Time</span><span>—</span></div>
-          <div class="perf-bar-bg"><div class="perf-bar blue" style="width:0%"></div></div>
-        </div>
-        <div class="perf-row">
-          <div class="perf-row-top"><span>Room Turnaround</span><span>—</span></div>
-          <div class="perf-bar-bg"><div class="perf-bar yellow" style="width:0%"></div></div>
-        </div>
-        <div class="perf-row">
-          <div class="perf-row-top"><span>Patient Satisfaction</span><span>—</span></div>
-          <div class="perf-bar-bg"><div class="perf-bar blue" style="width:0%"></div></div>
-        </div>
+        <div style="font-size:0.82rem;color:var(--outline);margin-bottom:4px;" id="pdNextSteps">—</div>
+        <button class="send-btn" id="pdSendBtn" disabled>Send Pre-op Instructions</button>
       </div>
     </div>
   </div>
@@ -152,5 +139,177 @@
   </div>
 </main>
 
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://localhost:8080/api';
+let selectedPatientId = null;
+
+// ── Helpers ────────────────────────────────────────────────
+let toastTimer = null;
+function toast(msg, isError = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.toggle('error', isError);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function normStatus(s) { return (s ?? '').toString().toUpperCase(); }
+function badge(status) {
+  const s = normStatus(status).toLowerCase();
+  return `<span class="badge ${s || 'pending'}">${status ?? '-'}</span>`;
+}
+function patientName(b) {
+  return (
+    b.patient?.fullName ?? b.patient?.full_name ??
+    [b.patient?.firstName ?? b.patient?.first_name, b.patient?.lastName ?? b.patient?.last_name]
+      .filter(Boolean).join(' ')
+  ) || '-';
+}
+
+// ── Render today's schedule ────────────────────────────────
+function renderSchedule(appointments) {
+  const tbody = document.getElementById('scheduleTbody');
+  if (!appointments.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--outline);padding:48px;">No appointments scheduled for today.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = appointments
+    .sort((a, b) => (a.appointmentTime ?? '').localeCompare(b.appointmentTime ?? ''))
+    .map(a => {
+      const status = normStatus(a.status);
+      const id = a.appointmentId ?? a.id;
+      return `
+      <tr data-patient-id="${a.patient?.patientId ?? a.patient?.id ?? ''}" onclick="selectPatientRow(this)" style="cursor:pointer;">
+        <td>${patientName(a)}</td>
+        <td>${a.treatmentType ?? '-'}</td>
+        <td>${a.appointmentTime ?? '-'}</td>
+        <td>${badge(a.status)}</td>
+        <td>
+          ${status === 'PENDING' ? `
+            <button class="action-btn complete" data-id="${id}" data-status="COMPLETED" onclick="event.stopPropagation(); updateStatus(this)">✔ Done</button>
+            <button class="action-btn cancel" data-id="${id}" data-status="CANCELED" onclick="event.stopPropagation(); updateStatus(this)">✕ Cancel</button>
+          ` : '—'}
+        </td>
+      </tr>`;
+    }).join('');
+}
+
+function selectPatientRow(rowEl) {
+  document.querySelectorAll('#scheduleTbody tr').forEach(r => r.style.background = '');
+  rowEl.style.background = 'var(--surface-container, #f3f4f6)';
+  const id = rowEl.getAttribute('data-patient-id');
+  if (id) loadPatientDetail(id);
+}
+
+async function loadPatientDetail(patientId) {
+  try {
+    const res = await fetch(`${API}/patients/${patientId}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const p = await res.json();
+    selectedPatientId = patientId;
+    document.getElementById('pdName').textContent = p.fullName ?? (`${p.firstName ?? ''} ${p.lastName ?? ''}`.trim() || '—');
+    document.getElementById('pdLast').textContent = p.lastVisit ?? '—';
+    document.getElementById('pdAllergies').textContent = (p.allergies && p.allergies.length) ? p.allergies.join(', ') : 'None recorded';
+    document.getElementById('pdNextSteps').textContent = p.nextSteps ?? 'None recorded';
+    document.getElementById('pdSendBtn').disabled = false;
+  } catch (err) {
+    console.error('Patient detail load failed:', err);
+    toast('Could not load patient detail', true);
+  }
+}
+
+document.getElementById('pdSendBtn').addEventListener('click', async () => {
+  if (!selectedPatientId) return;
+  try {
+    const res = await fetch(`${API}/patients/${selectedPatientId}/send-preop`, { method: 'POST' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    toast('Pre-op instructions sent');
+  } catch (err) {
+    console.error('Send pre-op failed:', err);
+    toast('Failed to send instructions', true);
+  }
+});
+
+// ── Stats ──────────────────────────────────────────────────
+function renderStats(appointments) {
+  const total = appointments.length;
+  const completed = appointments.filter(a => normStatus(a.status) === 'COMPLETED').length;
+  const pct = total ? Math.round((completed / total) * 100) : 0;
+
+  document.getElementById('patientsTodayVal').textContent = total;
+  document.getElementById('patientsTodaySub').textContent = total ? `${total} scheduled` : 'No data yet';
+  document.getElementById('patientsTodayBar').style.width = total ? '100%' : '0%';
+
+  document.getElementById('completedVal').textContent = completed;
+  document.getElementById('completedSub').textContent = `${pct}% Progress`;
+  document.getElementById('completedBar').style.width = `${pct}%`;
+}
+
+// ── Update status ──────────────────────────────────────────
+async function updateStatus(btnEl) {
+  const id = btnEl.getAttribute('data-id');
+  const status = btnEl.getAttribute('data-status');
+  const label = status === 'COMPLETED' ? 'complete' : 'cancel';
+  if (!confirm(`Mark this appointment as ${label}?`)) return;
+
+  const row = btnEl.closest('tr');
+  row?.querySelectorAll('button').forEach(b => b.disabled = true);
+
+  try {
+    const res = await fetch(`${API}/appointments/${id}/status?status=${encodeURIComponent(status)}`, { method: 'PATCH' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    toast(`Appointment marked as ${status.toLowerCase()}`);
+    await loadDashboard();
+  } catch (err) {
+    console.error('Status update failed:', err);
+    toast(`Failed to update status (${err.message})`, true);
+    row?.querySelectorAll('button').forEach(b => b.disabled = false);
+  }
+}
+
+// ── Load current dentist + today's appointments ─────────────
+async function loadDashboard() {
+  document.getElementById('todayDate').textContent =
+    new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+  try {
+    const me = await fetch(`${API}/dentist/me`).then(r => r.ok ? r.json() : null);
+    if (me) {
+      const first = me.firstName ?? me.first_name ?? '';
+      const last  = me.lastName ?? me.last_name ?? '';
+      const full = `Dr. ${last || first}`.trim();
+      document.getElementById('userName').textContent = full || 'Dentist';
+      document.getElementById('welcomeMsg').textContent = `Welcome back, ${full}.`;
+      document.getElementById('userAvatar').textContent = ((first[0] ?? '') + (last[0] ?? '')).toUpperCase() || 'D';
+    }
+  } catch (err) {
+    console.warn('Could not load dentist profile:', err);
+  }
+
+  try {
+    const res = await fetch(`${API}/dentist/appointments/today`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const appointments = await res.json();
+    if (!Array.isArray(appointments)) throw new Error('Response was not an array');
+
+    renderSchedule(appointments);
+    renderStats(appointments);
+  } catch (err) {
+    console.error('Schedule load error:', err);
+    document.getElementById('scheduleTbody').innerHTML =
+      `<tr><td colspan="5" style="text-align:center;color:var(--outline);padding:48px;">Failed to load schedule (${err.message}). Check that the backend is running at ${API}.</td></tr>`;
+  }
+}
+
+loadDashboard();
+</script>
 </body>
 </html>

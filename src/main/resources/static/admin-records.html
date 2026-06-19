@@ -5,9 +5,129 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Patient & Dentist Records — DentalHub</title>
 <link rel="stylesheet" href="dentalhub.css" />
+<style>
+  /* ── Toast stack ── */
+  .toast-container {
+    position: fixed; top: 20px; right: 20px;
+    z-index: 9999; display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    padding: 11px 18px; border-radius: 8px; font-size: 14px; font-weight: 500;
+    color: #fff; opacity: 0; transform: translateX(40px);
+    transition: all 0.3s ease; min-width: 220px;
+  }
+  .toast.show { opacity: 1; transform: translateX(0); }
+  .toast.success { background: #1D9E75; }
+  .toast.error   { background: #E24B4A; }
+  .toast.info    { background: #378ADD; }
+
+  /* ── Skeleton ── */
+  .skeleton {
+    background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%);
+    background-size: 200% 100%; animation: shimmer 1.4s infinite;
+    border-radius: 6px; height: 14px; display: inline-block;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* ── Filter bar ── */
+  .filter-bar {
+    display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center;
+  }
+  .filter-bar input, .filter-bar select {
+    padding: 7px 11px; border: 1px solid #ddd; border-radius: 6px;
+    font-size: 13px; outline: none; flex: 1; min-width: 140px;
+  }
+  .filter-bar input:focus, .filter-bar select:focus { border-color: #378ADD; }
+
+  /* ── Table row hover ── */
+  table tbody tr:hover { background: #f9f9fb; }
+
+  /* ── Pagination ── */
+  .pagination {
+    display: flex; gap: 6px; justify-content: flex-end;
+    margin-top: 12px; align-items: center; font-size: 13px; flex-wrap: wrap;
+  }
+  .pagination button {
+    padding: 5px 10px; border: 1px solid #ddd; border-radius: 5px;
+    background: #fff; cursor: pointer; font-size: 12px;
+  }
+  .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .pagination button.active   { background: #378ADD; color: #fff; border-color: #378ADD; }
+  .pagination .page-info      { color: #888; font-size: 12px; }
+
+  /* ── Action buttons ── */
+  .btn-remove {
+    padding: 4px 11px; font-size: 12px; border: 1px solid #f0c0c0;
+    border-radius: 5px; cursor: pointer; background: #fff; color: #A32D2D;
+    transition: background 0.15s;
+  }
+  .btn-remove:hover { background: #FCEBEB; }
+
+  /* ── Form field error ── */
+  .field-error { border-color: #E24B4A !important; }
+  .error-msg   { font-size: 12px; color: #A32D2D; margin-top: 3px; margin-bottom: 4px; display: none; }
+  .error-msg.visible { display: block; }
+
+  /* ── Confirm overlay ── */
+  .confirm-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.45); z-index: 2000;
+    align-items: center; justify-content: center;
+  }
+  .confirm-overlay.open { display: flex; }
+  .confirm-box {
+    background: #fff; border-radius: 12px; padding: 24px 24px 18px;
+    width: 340px; max-width: 95vw;
+  }
+  .confirm-box h4 { margin: 0 0 8px; font-size: 16px; }
+  .confirm-box p  { margin: 0 0 18px; font-size: 14px; color: #555; }
+  .confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .confirm-actions button {
+    padding: 7px 18px; border-radius: 6px; font-size: 13px;
+    cursor: pointer; border: 1px solid #ddd; background: #fff;
+  }
+  .confirm-actions .btn-danger { background: #E24B4A; color: #fff; border-color: #E24B4A; }
+
+  /* ── Form label spacing ── */
+  .manage-card label { display: block; font-size: 13px; font-weight: 500; margin: 10px 0 4px; color: #444; }
+  .manage-card input, .manage-card select {
+    width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px;
+    font-size: 13px; outline: none; box-sizing: border-box;
+  }
+  .manage-card input:focus, .manage-card select:focus { border-color: #378ADD; }
+  .manage-card { margin-bottom: 20px; }
+</style>
 </head>
 <body>
 
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Logout confirm -->
+<div class="confirm-overlay" id="logoutConfirm">
+  <div class="confirm-box">
+    <h4>Log out</h4>
+    <p>Are you sure you want to log out?</p>
+    <div class="confirm-actions">
+      <button onclick="document.getElementById('logoutConfirm').classList.remove('open')">Stay</button>
+      <button class="btn-danger" onclick="window.location.href='login.html'">Log Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="confirm-overlay" id="deleteConfirm">
+  <div class="confirm-box">
+    <h4 id="deleteTitle">Remove Record</h4>
+    <p id="deleteDesc">Are you sure you want to remove this record? This cannot be undone.</p>
+    <div class="confirm-actions">
+      <button onclick="closeDeleteConfirm()">Cancel</button>
+      <button class="btn-danger" id="deleteConfirmBtn">Remove</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sidebar -->
 <aside class="sidebar">
   <div class="sidebar-logo">DentalHub</div>
   <div style="font-size:10px;color:var(--outline);letter-spacing:.08em;text-transform:uppercase;padding-left:8px;margin-bottom:28px;">Admin Console</div>
@@ -33,10 +153,12 @@
     </div>
   </div>
   <div class="sidebar-links">
-    <a href="login.html" class="logout">↩ Logout</a>
+    <a href="#">Help Center</a>
+    <a href="#" class="logout" onclick="event.preventDefault(); document.getElementById('logoutConfirm').classList.add('open')">↩ Logout</a>
   </div>
 </aside>
 
+<!-- Main -->
 <main class="main">
   <div class="topbar">
     <h1>Patient & Dentist Records</h1>
@@ -49,24 +171,22 @@
         <div class="stat-icon blue">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
         </div>
-        <span class="stat-badge" style="color:var(--outline);background:var(--surface-container);">Total</span>
       </div>
       <div class="stat-label">Total Patients</div>
-      <div class="stat-value" id="statPatients">0</div>
+      <div class="stat-value" id="statPatients"><span class="skeleton" style="width:50px;"></span></div>
     </div>
     <div class="stat-card">
       <div class="stat-card-top">
         <div class="stat-icon indigo">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2Z"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
         </div>
-        <span class="stat-badge" style="color:var(--outline);background:var(--surface-container);">Total</span>
       </div>
       <div class="stat-label">Total Dentists</div>
-      <div class="stat-value" id="statDentists">0</div>
+      <div class="stat-value" id="statDentists"><span class="skeleton" style="width:50px;"></span></div>
     </div>
   </div>
 
-  <!-- Content -->
+  <!-- Content grid -->
   <div class="content-grid">
     <div class="left-col">
 
@@ -74,6 +194,9 @@
       <div class="card">
         <div class="card-header">
           <h2>All Patients</h2>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="patientSearch" placeholder="Search name, email or phone…" oninput="filterPatients()" />
         </div>
         <table>
           <thead>
@@ -85,15 +208,22 @@
             </tr>
           </thead>
           <tbody id="patientTbody">
-            <tr class="empty-row"><td colspan="4">Loading...</td></tr>
+            <tr class="empty-row"><td colspan="4"><span class="skeleton" style="width:180px;"></span></td></tr>
           </tbody>
         </table>
+        <div class="pagination" id="patientPagination"></div>
       </div>
 
       <!-- Dentists table -->
       <div class="card">
         <div class="card-header">
           <h2>All Dentists</h2>
+        </div>
+        <div class="filter-bar">
+          <input type="text" id="dentistSearch" placeholder="Search name, email or specialization…" oninput="filterDentists()" />
+          <select id="dentistSpecFilter" onchange="filterDentists()">
+            <option value="">All Specializations</option>
+          </select>
         </div>
         <table>
           <thead>
@@ -106,9 +236,10 @@
             </tr>
           </thead>
           <tbody id="dentistTbody">
-            <tr class="empty-row"><td colspan="5">Loading...</td></tr>
+            <tr class="empty-row"><td colspan="5"><span class="skeleton" style="width:180px;"></span></td></tr>
           </tbody>
         </table>
+        <div class="pagination" id="dentistPagination"></div>
       </div>
 
     </div>
@@ -128,16 +259,21 @@
           </div>
         </div>
 
-        <label>Full Name</label>
-        <input type="text" id="newPatientName" placeholder="e.g. Aina Balqis" />
+        <label for="newPatientName">Full Name <span style="color:#E24B4A;">*</span></label>
+        <input type="text" id="newPatientName" placeholder="e.g. Aina Balqis" oninput="clearFieldError('newPatientName','errPatientName')" />
+        <div class="error-msg" id="errPatientName">Full name is required.</div>
 
-        <label>Email</label>
-        <input type="email" id="newPatientEmail" placeholder="e.g. aina@email.com" />
+        <label for="newPatientEmail">Email <span style="color:#E24B4A;">*</span></label>
+        <input type="email" id="newPatientEmail" placeholder="e.g. aina@email.com" oninput="clearFieldError('newPatientEmail','errPatientEmail')" />
+        <div class="error-msg" id="errPatientEmail">A valid email is required.</div>
 
-        <label>Phone</label>
+        <label for="newPatientPhone">Phone</label>
         <input type="text" id="newPatientPhone" placeholder="e.g. 012-3456789" />
 
-        <button class="btn-primary full-width" onclick="addPatient()">Add Patient</button>
+        <label for="newPatientDob">Date of Birth</label>
+        <input type="date" id="newPatientDob" />
+
+        <button class="btn-primary full-width" style="margin-top:14px;" onclick="addPatient()">Add Patient</button>
       </div>
 
       <!-- Add Dentist -->
@@ -152,16 +288,32 @@
           </div>
         </div>
 
-        <label>Full Name</label>
-        <input type="text" id="newDentistName" placeholder="e.g. Dr. John Tan" />
+        <label for="newDentistName">Full Name <span style="color:#E24B4A;">*</span></label>
+        <input type="text" id="newDentistName" placeholder="e.g. Dr. John Tan" oninput="clearFieldError('newDentistName','errDentistName')" />
+        <div class="error-msg" id="errDentistName">Full name is required.</div>
 
-        <label>Email</label>
-        <input type="email" id="newDentistEmail" placeholder="e.g. john.tan@email.com" />
+        <label for="newDentistEmail">Email <span style="color:#E24B4A;">*</span></label>
+        <input type="email" id="newDentistEmail" placeholder="e.g. john.tan@email.com" oninput="clearFieldError('newDentistEmail','errDentistEmail')" />
+        <div class="error-msg" id="errDentistEmail">A valid email is required.</div>
 
-        <label>Phone</label>
+        <label for="newDentistPhone">Phone</label>
         <input type="text" id="newDentistPhone" placeholder="e.g. 012-3456789" />
 
-        <button class="btn-primary full-width" onclick="addDentist()">Add Dentist</button>
+        <label for="newDentistSpec">Specialization <span style="color:#E24B4A;">*</span></label>
+        <select id="newDentistSpec" oninput="clearFieldError('newDentistSpec','errDentistSpec')">
+          <option value="">— Select specialization —</option>
+          <option>General Dentistry</option>
+          <option>Orthodontics</option>
+          <option>Periodontics</option>
+          <option>Endodontics</option>
+          <option>Oral Surgery</option>
+          <option>Prosthodontics</option>
+          <option>Pediatric Dentistry</option>
+          <option>Oral Pathology</option>
+        </select>
+        <div class="error-msg" id="errDentistSpec">Please select a specialization.</div>
+
+        <button class="btn-primary full-width" style="margin-top:14px;" onclick="addDentist()">Add Dentist</button>
       </div>
 
     </div>
@@ -170,185 +322,334 @@
   <div class="footer">
     <span>© 2024 DentalHub. All rights reserved.</span>
     <div>
-      <a href="#">Privacy Policy</a>
-      <a href="#">Terms of Service</a>
-      <a href="#">Patient Rights</a>
-      <a href="#">FAQ</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms of Service</a>
+      <a href="patient-rights.html">Patient Rights</a>
+      <a href="faq.html">FAQ</a>
     </div>
   </div>
 </main>
 
-<!-- Toast -->
-<div class="toast" id="toast"></div>
-
 <script>
-const API = 'http://localhost:8080/api';
-let allPatients = [];
-let allDentists = [];
+const API = 'http://localhost:8080/api/admin';
+const PAGE_SIZE = 10;
 
-// ── Helpers ────────────────────────────────────────────────
-function toast(msg) {
-  const t = document.getElementById('toast');
+let allPatients = [], filteredPatients = [], patientPage = 1;
+let allDentists = [], filteredDentists = [], dentistPage = 1;
+let pendingDelete = null;
+
+// ── Toast ──────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
   t.textContent = msg;
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
+  c.appendChild(t);
+  requestAnimationFrame(() => t.classList.add('show'));
+  setTimeout(() => {
+    t.classList.remove('show');
+    setTimeout(() => t.remove(), 350);
+  }, 3000);
 }
 
-// ── Render Patients ────────────────────────────────────────
-function renderPatients(patients) {
+// ── Field validation ───────────────────────────────────
+function showFieldError(fieldId, errId, msg) {
+  document.getElementById(fieldId).classList.add('field-error');
+  const e = document.getElementById(errId);
+  e.textContent = msg;
+  e.classList.add('visible');
+}
+function clearFieldError(fieldId, errId) {
+  document.getElementById(fieldId).classList.remove('field-error');
+  document.getElementById(errId).classList.remove('visible');
+}
+function isValidEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
+
+// ── Delete confirm ─────────────────────────────────────
+function openDeleteConfirm(title, desc, onConfirm) {
+  document.getElementById('deleteTitle').textContent = title;
+  document.getElementById('deleteDesc').textContent  = desc;
+  document.getElementById('deleteConfirmBtn').onclick = () => { closeDeleteConfirm(); onConfirm(); };
+  document.getElementById('deleteConfirm').classList.add('open');
+}
+function closeDeleteConfirm() {
+  document.getElementById('deleteConfirm').classList.remove('open');
+}
+document.getElementById('deleteConfirm').addEventListener('click', function(e) {
+  if (e.target === this) closeDeleteConfirm();
+});
+document.getElementById('logoutConfirm').addEventListener('click', function(e) {
+  if (e.target === this) this.classList.remove('open');
+});
+
+// ── Pagination helper ──────────────────────────────────
+function buildPagination(containerId, filtered, page, setPage, renderFn) {
+  const total = Math.ceil(filtered.length / PAGE_SIZE);
+  const pg = document.getElementById(containerId);
+  if (total <= 1) { pg.innerHTML = ''; return; }
+
+  let html = `<span class="page-info">Page ${page} of ${total}</span>`;
+  html += `<button onclick="(${setPage.toString()})(${page - 1})" ${page===1?'disabled':''}>‹ Prev</button>`;
+  for (let i = 1; i <= total; i++) {
+    if (total > 7 && Math.abs(i - page) > 2 && i !== 1 && i !== total) {
+      if (i === page - 3 || i === page + 3) html += `<span>…</span>`;
+      continue;
+    }
+    html += `<button class="${i===page?'active':''}" onclick="(${setPage.toString()})(${i})">${i}</button>`;
+  }
+  html += `<button onclick="(${setPage.toString()})(${page + 1})" ${page===total?'disabled':''}>Next ›</button>`;
+  pg.innerHTML = html;
+}
+
+// ── Render Patients ────────────────────────────────────
+function renderPatients() {
   const tbody = document.getElementById('patientTbody');
-  document.getElementById('statPatients').textContent = patients.length;
+  const start = (patientPage - 1) * PAGE_SIZE;
+  const page  = filteredPatients.slice(start, start + PAGE_SIZE);
 
-  if (!patients.length) {
+  if (!page.length) {
     tbody.innerHTML = `<tr class="empty-row"><td colspan="4">No patients found.</td></tr>`;
+    document.getElementById('patientPagination').innerHTML = '';
     return;
   }
-console.log('patients data:', patients);
-  tbody.innerHTML = patients.map(p => `
+
+  tbody.innerHTML = page.map(p => `
     <tr>
-      <td>${p.full_name ?? '-'}</td>
-      <td>${p.email ?? '-'}</td>
-      <td>${p.phone_number ?? p.phone ?? '-'}</td>
+      <td>${p.full_name ?? p.fullName ?? '—'}</td>
+      <td>${p.email ?? '—'}</td>
+      <td>${p.phone_number ?? p.phoneNumber ?? p.phone ?? '—'}</td>
       <td>
-        <button class="action-btn cancel" onclick="deletePatient(${p.patient_id ?? p.id})">✕ Remove</button>
+        <button class="btn-remove" onclick="confirmDeletePatient(${p.patient_id ?? p.patientId ?? p.id}, '${escapeAttr(p.full_name ?? p.fullName ?? '')}')">✕ Remove</button>
       </td>
     </tr>
   `).join('');
+
+  buildPagination('patientPagination', filteredPatients, patientPage,
+    function setPatientPage(n) {
+      const tot = Math.ceil(filteredPatients.length / PAGE_SIZE);
+      if (n < 1 || n > tot) return;
+      patientPage = n;
+      renderPatients();
+    },
+    renderPatients
+  );
 }
 
-// ── Render Dentists ────────────────────────────────────────
-function renderDentists(dentists) {
+function filterPatients() {
+  const q = document.getElementById('patientSearch').value.toLowerCase();
+  filteredPatients = allPatients.filter(p => {
+    const name  = (p.full_name ?? p.fullName ?? '').toLowerCase();
+    const email = (p.email ?? '').toLowerCase();
+    const phone = (p.phone_number ?? p.phoneNumber ?? p.phone ?? '').toLowerCase();
+    return !q || name.includes(q) || email.includes(q) || phone.includes(q);
+  });
+  patientPage = 1;
+  renderPatients();
+}
+
+// ── Render Dentists ────────────────────────────────────
+function renderDentists() {
   const tbody = document.getElementById('dentistTbody');
-  document.getElementById('statDentists').textContent = dentists.length;
+  const start = (dentistPage - 1) * PAGE_SIZE;
+  const page  = filteredDentists.slice(start, start + PAGE_SIZE);
 
-  if (!dentists.length) {
+  if (!page.length) {
     tbody.innerHTML = `<tr class="empty-row"><td colspan="5">No dentists found.</td></tr>`;
+    document.getElementById('dentistPagination').innerHTML = '';
     return;
   }
 
-  tbody.innerHTML = dentists.map(d => `
+  tbody.innerHTML = page.map(d => `
     <tr>
-      <td>${d.fullName ?? '-'}</td>
-      <td>${d.email ?? '-'}</td>
-      <td>${d.phoneNumber ?? '-'}</td>
-      <td>${d.specialization ?? '-'}</td>
+      <td>${d.fullName ?? d.full_name ?? '—'}</td>
+      <td>${d.email ?? '—'}</td>
+      <td>${d.phoneNumber ?? d.phone_number ?? d.phone ?? '—'}</td>
+      <td>${d.specialization ?? '—'}</td>
       <td>
-        <button class="action-btn cancel" onclick="deleteDentist(${d.dentistId ?? d.id})">✕ Remove</button>
+        <button class="btn-remove" onclick="confirmDeleteDentist(${d.dentistId ?? d.dentist_id ?? d.id}, '${escapeAttr(d.fullName ?? d.full_name ?? '')}')">✕ Remove</button>
       </td>
     </tr>
   `).join('');
+
+  buildPagination('dentistPagination', filteredDentists, dentistPage,
+    function setDentistPage(n) {
+      const tot = Math.ceil(filteredDentists.length / PAGE_SIZE);
+      if (n < 1 || n > tot) return;
+      dentistPage = n;
+      renderDentists();
+    },
+    renderDentists
+  );
 }
 
-// ── Add Patient ────────────────────────────────────────────
-async function addPatient() {
-  const fullName = document.getElementById('newPatientName').value.trim();
-  const email    = document.getElementById('newPatientEmail').value.trim();
-  const phone    = document.getElementById('newPatientPhone').value.trim();
+function filterDentists() {
+  const q    = document.getElementById('dentistSearch').value.toLowerCase();
+  const spec = document.getElementById('dentistSpecFilter').value.toLowerCase();
+  filteredDentists = allDentists.filter(d => {
+    const name    = (d.fullName ?? d.full_name ?? '').toLowerCase();
+    const email   = (d.email ?? '').toLowerCase();
+    const dspec   = (d.specialization ?? '').toLowerCase();
+    const matchQ  = !q    || name.includes(q) || email.includes(q) || dspec.includes(q);
+    const matchSp = !spec || dspec === spec;
+    return matchQ && matchSp;
+  });
+  dentistPage = 1;
+  renderDentists();
+}
 
-  if (!fullName || !email) {
-    toast('Name and email are required.');
-    return;
-  }
+function populateSpecFilter() {
+  const specs = [...new Set(allDentists.map(d => d.specialization).filter(Boolean))].sort();
+  const sel = document.getElementById('dentistSpecFilter');
+  specs.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.toLowerCase();
+    opt.textContent = s;
+    sel.appendChild(opt);
+  });
+}
+
+// ── Add Patient ────────────────────────────────────────
+async function addPatient() {
+  const nameEl  = document.getElementById('newPatientName');
+  const emailEl = document.getElementById('newPatientEmail');
+  const name  = nameEl.value.trim();
+  const email = emailEl.value.trim();
+  const phone = document.getElementById('newPatientPhone').value.trim();
+  const dob   = document.getElementById('newPatientDob').value;
+
+  let valid = true;
+  if (!name)             { showFieldError('newPatientName',  'errPatientName',  'Full name is required.');   valid = false; }
+  if (!isValidEmail(email)) { showFieldError('newPatientEmail', 'errPatientEmail', 'A valid email is required.'); valid = false; }
+  if (!valid) return;
 
   try {
     const res = await fetch(`${API}/patients`, {
       method: 'POST',
+
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, phoneNumber: phone })
+      body: JSON.stringify({ fullName: name, email, phoneNumber: phone, dateOfBirth: dob || undefined })
     });
     if (!res.ok) throw new Error();
-
-    toast('Patient added.');
-    document.getElementById('newPatientName').value  = '';
-    document.getElementById('newPatientEmail').value = '';
+    showToast('Patient added successfully.', 'success');
+    nameEl.value = ''; emailEl.value = '';
     document.getElementById('newPatientPhone').value = '';
+    document.getElementById('newPatientDob').value = '';
     await loadPatients();
   } catch {
-    toast('Failed to add patient. Check your backend endpoint.');
+    showToast('Failed to add patient. Please try again.', 'error');
   }
 }
 
-// ── Add Dentist ────────────────────────────────────────────
+// ── Add Dentist ────────────────────────────────────────
 async function addDentist() {
-  const fullName = document.getElementById('newDentistName').value.trim();
-  const email     = document.getElementById('newDentistEmail').value.trim();
-  const phone     = document.getElementById('newDentistPhone').value.trim();
+  const nameEl  = document.getElementById('newDentistName');
+  const emailEl = document.getElementById('newDentistEmail');
+  const specEl  = document.getElementById('newDentistSpec');
+  const name  = nameEl.value.trim();
+  const email = emailEl.value.trim();
+  const phone = document.getElementById('newDentistPhone').value.trim();
+  const spec  = specEl.value;
 
-  if (!fullName || !email) {
-    toast('Name and email are required.');
-    return;
-  }
+  let valid = true;
+  if (!name)             { showFieldError('newDentistName',  'errDentistName',  'Full name is required.');      valid = false; }
+  if (!isValidEmail(email)) { showFieldError('newDentistEmail', 'errDentistEmail', 'A valid email is required.');    valid = false; }
+  if (!spec)             { showFieldError('newDentistSpec',  'errDentistSpec',  'Please select a specialization.'); valid = false; }
+  if (!valid) return;
 
   try {
-    const res = await fetch(`${API}/admin/dentists`, {
+    const res = await fetch(`${API}/dentists`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fullName, email, phoneNumber: phone })
+      body: JSON.stringify({ fullName: name, email, phoneNumber: phone, specialization: spec })
     });
     if (!res.ok) throw new Error();
-
-    toast('Dentist added.');
-    document.getElementById('newDentistName').value  = '';
-    document.getElementById('newDentistEmail').value = '';
+    showToast('Dentist added successfully.', 'success');
+    nameEl.value = ''; emailEl.value = ''; specEl.value = '';
     document.getElementById('newDentistPhone').value = '';
     await loadDentists();
   } catch {
-    toast('Failed to add dentist. Check your backend endpoint.');
+    showToast('Failed to add dentist. Please try again.', 'error');
   }
 }
 
-// ── Delete Patient ─────────────────────────────────────────
+// ── Delete confirm wrappers ────────────────────────────
+function confirmDeletePatient(id, name) {
+  openDeleteConfirm(
+    'Remove Patient',
+    `Are you sure you want to remove "${name}"? This cannot be undone.`,
+    () => deletePatient(id)
+  );
+}
+function confirmDeleteDentist(id, name) {
+  openDeleteConfirm(
+    'Remove Dentist',
+    `Are you sure you want to remove "${name}"? This cannot be undone.`,
+    () => deleteDentist(id)
+  );
+}
+
 async function deletePatient(id) {
-  if (!confirm('Remove this patient record?')) return;
   try {
     const res = await fetch(`${API}/patients/${id}`, { method: 'DELETE' });
     if (!res.ok) throw new Error();
-    toast('Patient removed.');
+    showToast('Patient removed.', 'success');
     await loadPatients();
   } catch {
-    toast('Failed to remove patient. Check your backend endpoint.');
+    showToast('Failed to remove patient.', 'error');
   }
 }
-
-// ── Delete Dentist ─────────────────────────────────────────
 async function deleteDentist(id) {
-  if (!confirm('Remove this dentist record?')) return;
   try {
-    const res = await fetch(`${API}/admin/dentists/${id}`, { method: 'DELETE' });
+    const res = await fetch(`${API}/dentists/${id}`, { method: 'DELETE' });
     if (!res.ok) throw new Error();
-    toast('Dentist removed.');
+    showToast('Dentist removed.', 'success');
     await loadDentists();
   } catch {
-    toast('Failed to remove dentist. Check your backend endpoint.');
+    showToast('Failed to remove dentist.', 'error');
   }
 }
 
-// ── Load ───────────────────────────────────────────────────
+// ── Load ───────────────────────────────────────────────
 async function loadPatients() {
   try {
-    const patients = await fetch(`${API}/patients`).then(r => r.json());
-    if (!Array.isArray(patients)) throw new Error('Not an array');
-    allPatients = patients;
-    renderPatients(patients);
-  } catch (e) {
-    console.error('Load patients error:', e);
+    const data = await fetch(`${API}/patients`).then(r => {
+      if (!r.ok) throw new Error();
+      return r.json();
+    });
+    if (!Array.isArray(data)) throw new Error();
+    allPatients = data;
+    filteredPatients = [...data];
+    document.getElementById('statPatients').textContent = data.length;
+    renderPatients();
+  } catch {
     document.getElementById('patientTbody').innerHTML =
-      `<tr class="empty-row"><td colspan="4">Failed to load patients.</td></tr>`;
+      `<tr class="empty-row"><td colspan="4">Failed to load patients. Please refresh.</td></tr>`;
+    document.getElementById('statPatients').textContent = '—';
+    showToast('Could not load patients.', 'error');
   }
 }
 
 async function loadDentists() {
   try {
-    const dentists = await fetch(`${API}/admin/dentists`).then(r => r.json());
-    if (!Array.isArray(dentists)) throw new Error('Not an array');
-    allDentists = dentists;
-    renderDentists(dentists);
-  } catch (e) {
-    console.error('Load dentists error:', e);
+    const data = await fetch(`${API}/dentists`).then(r => {
+      if (!r.ok) throw new Error();
+      return r.json();
+    });
+    if (!Array.isArray(data)) throw new Error();
+    allDentists = data;
+    filteredDentists = [...data];
+    document.getElementById('statDentists').textContent = data.length;
+    populateSpecFilter();
+    renderDentists();
+  } catch {
     document.getElementById('dentistTbody').innerHTML =
-      `<tr class="empty-row"><td colspan="5">Failed to load dentists.</td></tr>`;
+      `<tr class="empty-row"><td colspan="5">Failed to load dentists. Please refresh.</td></tr>`;
+    document.getElementById('statDentists').textContent = '—';
+    showToast('Could not load dentists.', 'error');
   }
 }
+
+function escapeAttr(s) { return s.replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
 
 loadPatients();
 loadDentists();

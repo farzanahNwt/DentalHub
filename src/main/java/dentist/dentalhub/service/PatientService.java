@@ -22,20 +22,6 @@ public class PatientService {
         return patientRepository.save(patient);
     }
 
-    // public boolean emailExists(String email) {                  // was getPatientByEmail()
-    //     return patientRepository.findByEmail(email) != null;
-    // }
-
-    // public Patient login(String email, String password) {       // was missing entirely
-    //     Patient patient = patientRepository.findByEmail(email);
-    //     if (patient != null && patient.getPassword().equals(password)) {
-    //         return patient;
-    //     }
-    //     return null;
-    // }
-
-    // ── Unchanged methods ───────────────────────────────────
-
     public List<Patient> getAllPatients() {
         return patientRepository.findAll();
     }
@@ -51,4 +37,20 @@ public class PatientService {
     public void deletePatientById(Long id) {
         patientRepository.deleteById(id);
     }
+    public List<Patient> findAll() {
+    return patientRepository.findAll();
+}
+ 
+public boolean existsById(Long id) {
+    return patientRepository.existsById(id);
+}
+ 
+public void deleteById(Long id) {
+    patientRepository.deleteById(id);
+}
+   public boolean emailExists(String email) {
+        return patientRepository.existsByEmail(email);
+    }
+
+ 
 }

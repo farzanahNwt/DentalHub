@@ -22,7 +22,7 @@ public class Dentist {
     @Column(name = "dentist_id")
     private Long dentistId;
 
-    @Column(name = "first_name")
+    @Column(name = "full_name")
     private String fullName;
 
     @Column(name = "email", nullable = false, unique = true)
@@ -38,7 +38,7 @@ public class Dentist {
     private String specialization;
 
    @Column(name = "is_active")
-    private boolean active = true;  // 1 = true, 0 = false
+    private Boolean active = true;  // 1 = true, 0 = false
 
     // Constructors
     public Dentist() {
@@ -49,7 +49,7 @@ public class Dentist {
                    String password,
                    String phoneNumber,
                    String specialization,
-                   boolean active) {
+                   Boolean active) {
         this.fullName = fullName;
         this.email = email;
         this.password = password;
@@ -107,11 +107,11 @@ public class Dentist {
         this.specialization = specialization;
     }
 
-    public boolean isActive() {
+    public Boolean isActive() {
         return active;
     }
 
-    public void setActive(boolean active) {
+    public void setActive(Boolean active) {
         this.active = active;
     }
 }

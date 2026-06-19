@@ -58,6 +58,7 @@
     cursor: pointer;
     margin-right: 4px;
   }
+  .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
   .action-btn.complete { border-color: #065f46; color: #065f46; }
   .action-btn.cancel   { border-color: #991b1b; color: #991b1b; }
   .queue-item {
@@ -71,41 +72,6 @@
   .queue-item:last-child { border-bottom: none; }
   .queue-time { font-weight: 600; min-width: 72px; }
   .queue-info { flex: 1; padding: 0 8px; color: var(--outline, #888); }
-  .modal-overlay {
-    display: none;
-    position: fixed; inset: 0;
-    background: rgba(0,0,0,0.35);
-    z-index: 100;
-    align-items: center;
-    justify-content: center;
-  }
-  .modal-overlay.open { display: flex; }
-  .modal {
-    background: var(--surface, #fff);
-    border-radius: 16px;
-    padding: 28px 28px 20px;
-    width: 400px;
-    max-width: 95vw;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
-  }
-  .modal h3 { margin: 0 0 18px; font-size: 1rem; }
-  .modal label { display: block; font-size: 0.8rem; margin-bottom: 4px; color: var(--outline, #888); }
-  .modal input, .modal select, .modal textarea {
-    width: 100%; box-sizing: border-box;
-    padding: 8px 10px; margin-bottom: 12px;
-    border: 1px solid var(--outline, #ccc);
-    border-radius: 8px; font-size: 0.85rem;
-    background: var(--surface, #fff);
-    color: var(--on-surface, #111);
-  }
-  .modal textarea { resize: vertical; min-height: 60px; }
-  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
-  .modal-actions button {
-    padding: 8px 18px; border-radius: 8px; border: none;
-    font-size: 0.85rem; cursor: pointer;
-  }
-  .modal-actions .btn-primary { background: var(--primary, #1a56db); color: #fff; }
-  .modal-actions .btn-cancel  { background: var(--surface-container, #eee); color: var(--on-surface, #111); }
   .toast {
     position: fixed; bottom: 24px; right: 24px;
     background: #1e293b; color: #fff;
@@ -113,8 +79,14 @@
     font-size: 0.85rem; opacity: 0;
     transition: opacity 0.3s;
     z-index: 200;
+    max-width: 320px;
   }
   .toast.show { opacity: 1; }
+  .toast.error { background: #991b1b; }
+  .skeleton-row td {
+    color: var(--outline, #888);
+    font-style: italic;
+  }
 </style>
 </head>
 <body>
@@ -237,7 +209,7 @@
           </tr>
         </thead>
         <tbody id="scheduleTbody">
-          <tr class="empty-row"><td colspan="6">Loading...</td></tr>
+          <tr class="empty-row skeleton-row"><td colspan="6">Loading...</td></tr>
         </tbody>
       </table>
     </div>
@@ -278,31 +250,67 @@
 <script>
 const API = 'http://localhost:8080/api';
 let allBookings = [];
+let activeFilters = { date: '', status: '', treatment: '' };
 
 // ── Helpers ────────────────────────────────────────────────
-function toast(msg) {
+let toastTimer = null;
+function toast(msg, isError = false) {
   const t = document.getElementById('toast');
   t.textContent = msg;
+  t.classList.toggle('error', isError);
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2500);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
 }
 
 function todayStr() {
-  return new Date().toISOString().split('T')[0];
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
 }
 
+// Returns local-midnight-based start/end of the current week (Sun–Sat), end inclusive of full day.
 function weekRange() {
   const now = new Date();
-  const start = new Date(now);
-  start.setDate(now.getDate() - now.getDay());
-  const end = new Date(start);
-  end.setDate(start.getDate() + 6);
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6, 23, 59, 59, 999);
   return { start, end };
 }
 
+// Parses an "YYYY-MM-DD" string as a local date (avoids UTC-shift bugs from `new Date('YYYY-MM-DD')`).
+function parseLocalDate(dateStr) {
+  if (!dateStr) return null;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+}
+
+function normStatus(status) {
+  return (status ?? '').toString().toUpperCase();
+}
+
 function badge(status) {
-  const s = (status ?? '').toLowerCase();
-  return `<span class="badge ${s}">${status ?? '-'}</span>`;
+  const s = normStatus(status).toLowerCase();
+  return `<span class="badge ${s || 'pending'}">${status ?? '-'}</span>`;
+}
+
+function patientName(b) {
+  return (b.patient?.fullName ?? b.patient?.full_name ??
+    [b.patient?.firstName ?? b.patient?.first_name, b.patient?.lastName ?? b.patient?.last_name]
+      .filter(Boolean).join(' ')) || '-';
+}
+
+function dentistName(b) {
+  const first = b.dentist?.firstName ?? b.dentist?.first_name ?? '';
+  const last  = b.dentist?.lastName  ?? b.dentist?.last_name  ?? '';
+  const name = `${first} ${last}`.trim();
+  return name || b.dentist?.fullName || b.dentist?.full_name || '-';
+}
+
+function getStatus(b) {
+  return normStatus(b.status);
 }
 
 // ── Render table ───────────────────────────────────────────
@@ -312,21 +320,25 @@ function renderTable(bookings) {
     tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No appointments found.</td></tr>`;
     return;
   }
-  tbody.innerHTML = bookings.map(b => `
+  tbody.innerHTML = bookings.map(b => {
+    const status = getStatus(b);
+    const id = b.appointmentId ?? b.id;
+    return `
     <tr>
-      <td>${b.patient?.fullName ?? b.patient?.full_name ?? '-'}</td>
+      <td>${patientName(b)}</td>
       <td>${b.treatmentType ?? '-'}</td>
-      <td>${b.dentist?.firstName ?? ''} ${b.dentist?.lastName ?? ''}</td>
+      <td>${dentistName(b)}</td>
       <td>${b.appointmentDate ?? '-'} ${b.appointmentTime ?? ''}</td>
       <td>${badge(b.status)}</td>
       <td>
-        ${b.status === 'PENDING' ? `
-          <button class="action-btn complete" onclick="updateStatus(${b.appointmentId}, 'COMPLETED')">✔ Done</button>
-          <button class="action-btn cancel"  onclick="updateStatus(${b.appointmentId}, 'CANCELED')">✕ Cancel</button>
+        ${status === 'PENDING' ? `
+          <button class="action-btn complete" data-id="${id}" data-status="COMPLETED" onclick="updateStatus(this)">✔ Done</button>
+          <button class="action-btn cancel"  data-id="${id}" data-status="CANCELED" onclick="updateStatus(this)">✕ Cancel</button>
         ` : '—'}
       </td>
     </tr>
-  `).join('');
+  `;
+  }).join('');
 }
 
 // ── Stats ──────────────────────────────────────────────────
@@ -334,13 +346,16 @@ function renderStats(bookings) {
   const today = todayStr();
   const { start, end } = weekRange();
 
-  const todays    = bookings.filter(b => b.appointmentDate === today).length;
+  const todays = bookings.filter(b => b.appointmentDate === today).length;
+
   const completed = bookings.filter(b => {
-    const d = new Date(b.appointmentDate);
-    return b.status === 'COMPLETED' && d >= start && d <= end;
+    const d = parseLocalDate(b.appointmentDate);
+    if (!d) return false;
+    return getStatus(b) === 'COMPLETED' && d >= start && d <= end;
   }).length;
-  const pending  = bookings.filter(b => b.status === 'PENDING').length;
-  const canceled = bookings.filter(b => b.status === 'CANCELED').length;
+
+  const pending  = bookings.filter(b => getStatus(b) === 'PENDING').length;
+  const canceled = bookings.filter(b => getStatus(b) === 'CANCELED').length;
 
   document.getElementById('statToday').textContent     = todays;
   document.getElementById('statCompleted').textContent = completed;
@@ -351,8 +366,9 @@ function renderStats(bookings) {
 // ── Today's Queue ──────────────────────────────────────────
 function renderQueue(bookings) {
   const today  = todayStr();
-  const todays = bookings.filter(b => b.appointmentDate === today)
-                         .sort((a, b) => a.appointmentTime.localeCompare(b.appointmentTime));
+  const todays = bookings
+    .filter(b => b.appointmentDate === today)
+    .sort((a, b) => (a.appointmentTime ?? '').localeCompare(b.appointmentTime ?? ''));
 
   document.getElementById('queueSub').textContent =
     `${todays.length} appointment${todays.length !== 1 ? 's' : ''} today`;
@@ -364,9 +380,9 @@ function renderQueue(bookings) {
   }
   list.innerHTML = todays.map(b => `
     <div class="queue-item">
-      <span class="queue-time">${b.appointmentTime}</span>
-      <span class="queue-info">${b.patient?.fullName ?? b.patient?.full_name ?? '-'}<br>
-        <span style="font-size:0.75rem">${b.treatmentType}</span>
+      <span class="queue-time">${b.appointmentTime ?? '-'}</span>
+      <span class="queue-info">${patientName(b)}<br>
+        <span style="font-size:0.75rem">${b.treatmentType ?? '-'}</span>
       </span>
       ${badge(b.status)}
     </div>
@@ -375,14 +391,16 @@ function renderQueue(bookings) {
 
 // ── Filters ────────────────────────────────────────────────
 function applyFilters() {
-  const date      = document.getElementById('filterDate').value;
-  const status    = document.getElementById('filterStatus').value;
-  const treatment = document.getElementById('filterTreatment').value;
+  activeFilters = {
+    date:      document.getElementById('filterDate').value,
+    status:    normStatus(document.getElementById('filterStatus').value),
+    treatment: document.getElementById('filterTreatment').value.toUpperCase()
+  };
 
   let filtered = [...allBookings];
-  if (date)      filtered = filtered.filter(b => b.appointmentDate === date);
-  if (status)    filtered = filtered.filter(b => b.status === status);
-  if (treatment) filtered = filtered.filter(b => b.treatmentType === treatment);
+  if (activeFilters.date)      filtered = filtered.filter(b => b.appointmentDate === activeFilters.date);
+  if (activeFilters.status)    filtered = filtered.filter(b => getStatus(b) === activeFilters.status);
+  if (activeFilters.treatment) filtered = filtered.filter(b => (b.treatmentType ?? '').toUpperCase() === activeFilters.treatment);
 
   renderTable(filtered);
 }
@@ -391,39 +409,63 @@ function resetFilters() {
   document.getElementById('filterDate').value      = '';
   document.getElementById('filterStatus').value    = '';
   document.getElementById('filterTreatment').value = '';
+  activeFilters = { date: '', status: '', treatment: '' };
   renderTable(allBookings);
 }
 
 // ── Update status ──────────────────────────────────────────
-async function updateStatus(id, status) {
-  const label = status === 'COMPLETED' ? 'complete' : 'cancel';
+async function updateStatus(btnEl) {
+  const id     = btnEl.getAttribute('data-id');
+  const status = btnEl.getAttribute('data-status');
+  const label  = status === 'COMPLETED' ? 'complete' : 'cancel';
   if (!confirm(`Mark this appointment as ${label}?`)) return;
+
+  const row = btnEl.closest('tr');
+  row?.querySelectorAll('button').forEach(b => b.disabled = true);
+
   try {
-    const res = await fetch(`${API}/appointments/${id}/status?status=${status}`, {
-      method: 'PATCH'
+    const res = await fetch(`${API}/appointments/${id}/status?status=${encodeURIComponent(status)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' }
     });
-    if (!res.ok) throw new Error();
-    toast(`Appointment marked as ${status}`);
-    await loadSchedule(); // reload
-  } catch {
-    toast('Failed to update status. Check your backend endpoint.');
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      throw new Error(`HTTP ${res.status}${text ? ': ' + text : ''}`);
+    }
+    toast(`Appointment marked as ${status.toLowerCase()}`);
+    await loadSchedule();
+  } catch (err) {
+    console.error('Status update failed:', err);
+    toast(`Failed to update status (${err.message || 'network error'})`, true);
+    row?.querySelectorAll('button').forEach(b => b.disabled = false);
   }
 }
 
 // ── Load all ───────────────────────────────────────────────
 async function loadSchedule() {
   try {
-    const bookings = await fetch(`${API}/admin/bookings`).then(r => r.json());
-    if (!Array.isArray(bookings)) throw new Error('Not an array');
+    const res = await fetch(`${API}/admin/bookings`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const bookings = await res.json();
+    if (!Array.isArray(bookings)) throw new Error('Response was not an array');
 
     allBookings = bookings;
     renderStats(bookings);
-    renderTable(bookings);
     renderQueue(bookings);
-  } catch(e) {
-    console.error('Load error:', e);
+
+    // Re-apply any active filters after reload instead of always showing everything
+    if (activeFilters.date || activeFilters.status || activeFilters.treatment) {
+      applyFilters();
+    } else {
+      renderTable(bookings);
+    }
+  } catch (err) {
+    console.error('Load error:', err);
     document.getElementById('scheduleTbody').innerHTML =
-      `<tr class="empty-row"><td colspan="6">Failed to load appointments.</td></tr>`;
+      `<tr class="empty-row"><td colspan="6">Failed to load appointments (${err.message}). Check that the backend is running at ${API}.</td></tr>`;
+    document.getElementById('queueList').innerHTML =
+      `<p style="font-size:0.82rem;color:var(--outline);text-align:center;padding:12px 0;">Failed to load.</p>`;
+    document.getElementById('queueSub').textContent = 'Error loading';
   }
 }
 

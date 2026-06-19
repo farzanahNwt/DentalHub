@@ -12,5 +12,7 @@ import dentist.dentalhub.model.Patient;
 public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     // Find a patient by their email address.
+    boolean existsByEmail(String email);
+
     
 }
